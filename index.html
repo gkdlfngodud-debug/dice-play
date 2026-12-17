@@ -4370,7 +4370,19 @@ window.BACK061={ne:poses061('ne','n'),nw:poses061('nw','n'),n:poses061('n','ne')
 #app .board .who.me .pic.dir060{background-position:50% 100%;background-size:contain;filter:drop-shadow(0 1px 0 #37202e88)}
 #app .opponent img.detail060{image-rendering:auto}
 #app .combat .arena.stage.boss .opponent{bottom:calc(var(--fe) + 2%)}
-</style><style>#app .opponent img.detail060.pixel062{image-rendering:pixelated}</style><style>#app .fighter .rear[data-anim]{transform:none}#app .pic[data-anim]{background-repeat:no-repeat}</style><style>#cut060 img{image-rendering:pixelated}</style></head>
+</style><style>#app .opponent img.detail060.pixel062{image-rendering:pixelated}</style><style>#app .fighter .rear[data-anim]{transform:none}#app .pic[data-anim]{background-repeat:no-repeat}</style><style>#cut060 img{image-rendering:pixelated}</style><style>
+#cut060.R{--clip:polygon(0 0,100% 0,100% 100%,4% 100%)}
+#cut060.L{--clip:polygon(0 0,100% 0,96% 100%,0 100%)}
+#cut060[data-who="kong"][data-event="attack"] .f,#cut060[data-who="kong"][data-event="attack"] img{scale:-1 1}
+#app .arena.stage{aspect-ratio:1.72}
+#app .arena.stage.boss{aspect-ratio:1.58}
+#app .arena.stage .opponent{bottom:calc(var(--fe) + 6%)}
+#app .arena.stage .backs{bottom:calc(16px + 3.5cqw)}
+.combat .arena.stage .backs .fighter{width:22%}
+.combat .arena.stage .backs .fighter:is(:first-child,:last-child):not(:only-child){width:21%;bottom:2cqw}
+#app .arena.stage .backs .fighter:has(.rear[data-anim]) .sthp{top:100%;left:44%;width:65%}
+#app .arena.stage .fighter .sthp b{top:-1px;right:auto;left:100%;background:#151321cc;border-radius:3px}
+</style></head>
 <body>
 <div id="app"></div>
 <div id="fx"></div>
@@ -7086,6 +7098,7 @@ function animFx(id, st, ms) { if (ANIM_IDS.includes(id)) FX[id] = { st, t0: Date
 function animState(id) { const f = FX[id]; return f && f.until > Date.now() ? f : { st: 'idle', t0: 0 }; }
 // V5 master sheets are unmodified. Orient the mixed-facing hero poses at display time.
 function pose068(e,id,size,row,col,left){
+ if(id==='doto'&&row===0&&col===3)col=1
  const key=sheet063('v5/'+size+'/'+id+'.png')
  if(e.dataset.sheet!==key){
   e.style.backgroundImage='url("'+key+'")';e.style.backgroundSize='400% 300%'
@@ -7105,13 +7118,19 @@ function animPaint(e){
  const f=animState(id),now=Date.now(),st=matchMedia('(prefers-reduced-motion: reduce)').matches||U.fast?'idle':f.st
  const dir=field?face060:(e.dataset.direction||(rear?'n':'s'))
  const quiet=U.fast||matchMedia('(prefers-reduced-motion: reduce)').matches
- if(st!=='hit'&&!(field&&dir.startsWith('n'))){
+ if(!(field&&dir.startsWith('n'))){
   const action=st==='attack'?2:st==='walk'?1:0
   const elapsed=Math.max(0,now-f.t0)
   const col=quiet?0:action===2?Math.min(3,Math.floor(elapsed/120)):action===1?Math.floor(now/140)%4:Math.floor(now/180)%4
-  pose068(e,id,rear?128:size===48?32:64,action,col,dir.endsWith('w'))
+  const left=dir.endsWith('w')
+  pose068(e,id,rear?128:size===48?32:64,action,st==='hit'?1:col,left)
   e.dataset.st=st
-  if(rear)e.style.translate=st==='brace'?'0 '+(4*Math.sin(Math.PI*Math.min(1,elapsed/420)))+'%':''
+  if(rear){
+   const recoil=st==='hit'?Math.sin(Math.PI*Math.min(1,elapsed/300)):0
+   const lift=st==='attack'&&dir==='n'&&col===2
+   e.style.translate=recoil>0.001?((left?5:-5)*recoil)+'% '+(3*recoil)+'%':lift?'0 -5%':st==='brace'?'0 '+(4*Math.sin(Math.PI*Math.min(1,elapsed/420)))+'%':''
+   e.style.rotate=lift?'-25deg':''
+  }
   return
  }
  if(e.dataset.v5){delete e.dataset.v5;e.style.scale='';e.style.translate='';delete e.dataset.frame}
@@ -8723,7 +8742,7 @@ if(!location.hash&&!D.run)playIntro();
   const same=shown===kind&&box.classList.contains('on');shown=kind;
   timer=setTimeout(()=>{box.classList.replace('on','out');timer=setTimeout(()=>{box.className='';shown=null},220)},HOLD);
   if(same)return;
-  box.className='';box.querySelector('img').src=src;
+  box.className='';box.querySelector('img').src=src;box.dataset.event=kind.split(':')[0];
   // render()가 끝난 뒤의 화면 기준으로 자리를 잡는다.
   requestAnimationFrame(()=>{if(shown!==kind)return;const side=SIDE[kind.split(':')[0]];box.className=side;box.dataset.who=id;const [s,x,y]=place(side);box.className=s;box.style.left=x+'px';box.style.top=y+'px';void box.offsetWidth;box.classList.add('on')});
  }
