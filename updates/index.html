@@ -97,7 +97,7 @@ function vnav(t,i,tail='',select=true){
  const mk=j=>href(t,v[j].id,tail),older=v[i+1],newer=v[i-1]
  const all=t==='gallery'
  return '<div class="vnav">'+
- (older?go(mk(i+1),'← <span>이전 </span>'+esc(older.v),0,'btn prev'):off('← <span>첫 버전</span>','btn prev'))+
+ (older?go(mk(i+1),(i<0?'최신 ':'← <span>이전 </span>')+esc(older.v),0,'btn prev'):off('← <span>첫 버전</span>','btn prev'))+
  (select?'<select class="vsel" data-tab="'+t+'" data-tail="'+esc(tail)+'" aria-label="버전 선택">'+(all?'<option value="-1"'+(i<0?' selected':'')+'>전체 버전</option>':'')+
  v.map((a,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(a.v+' · '+a.name)+'</option>').join('')+'</select>':'<span class="vnow">'+esc(v[i].v)+'</span>')+
  (newer?go(mk(i-1),'<span>다음 </span>'+esc(newer.v)+' →',0,'btn next'):i<0?'':off('<span>최신 버전</span> →','btn next'))+'</div>'
@@ -129,7 +129,7 @@ function changelog(){
  return '<div class="log">'+vnav('log',index,cat)+filter(c=>href('log',a.id,c),[a])+
  '<article data-gallery id="log-'+esc(a.id)+'"><div class="row"><h2>'+esc(a.v)+'　'+esc(a.name)+'</h2><small>'+when(a)+' · '+(v.length-index)+'번째 기록</small></div><p class="lead">'+esc(a.text)+'</p>'+
  (secs.length?notes({notes:secs}):'<p class="empty">이 버전에는 '+esc(cats[cat])+' 분야 변경이 없어요. '+go(href('log',a.id),'전체 보기')+'</p>')+
- '<div class="tools">'+(n?go(href('gallery',a.id,cat),'그림 '+mediaOf(a,cat).length+'장 모아보기'):'')+(!pub?go(href('versions',a.id),'화면 비교 보기')+link(a.play,'실행 ↗'):'')+go(href('overview')+'','한눈에 보기')+'</div></article>'+
+ '<div class="tools">'+(mediaOf(a,cat).length?go(href('gallery',a.id,cat),'그림 '+mediaOf(a,cat).length+'장 모아보기'):'')+(!pub?go(href('versions',a.id),'화면 비교 보기')+link(a.play,'실행 ↗'):'')+go(href('overview')+'','한눈에 보기')+'</div></article>'+
  vnav('log',index,cat,false)+'</div>'
 }
 
@@ -197,7 +197,8 @@ box.addEventListener('close',()=>{
  if(history.state?.lb)history.back()
  items[at]?.focus({preventScroll:true});items[at]?.scrollIntoView({block:'nearest'})
 })
-addEventListener('popstate',()=>{if(box.open&&!history.state?.lb)box.close()})
+addEventListener('popstate',()=>{if(box.open&&!history.state?.lb)box.close()
+ else if(!box.open&&history.state?.lb&&items[at]?.isConnected){show();box.showModal();$('#lb-close').focus()}})
 lb.prev.onclick=()=>step(-1);lb.next.onclick=()=>step(1);$('#lb-close').onclick=()=>box.close()
 box.addEventListener('click',e=>{if(e.target===box)box.close()})
 let sx=null,sy=0,swiped=false
@@ -209,7 +210,11 @@ lb.stage.addEventListener('pointerup',e=>{
  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.2){step(dx<0?1:-1);swiped=true}
  else if(dy>90&&dy>Math.abs(dx)*1.5){swiped=true;box.close()}
 })
-lb.stage.addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target===lb.stage)box.close()})
+lb.stage.addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target===lb.stage)box.close()
+ if(e.target===lb.img){
+  const r=lb.img.getBoundingClientRect(),w=lb.img.naturalWidth,h=lb.img.naturalHeight,k=Math.min(r.width/w,r.height/h)
+  if(Math.abs(e.clientX-r.left-r.width/2)>w*k/2||Math.abs(e.clientY-r.top-r.height/2)>h*k/2)box.close()
+ }})
 
 document.addEventListener('keydown',e=>{
  if(box.open){
