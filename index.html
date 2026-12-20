@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>주사위 원정대 v0.7.8</title>
+<title>주사위 원정대 v0.7.9</title>
 <meta name="claude:search" content="세로 화면 주사위 보드게임. 세 동료와 시작해 테마 던전(초원·정글·협곡·서리·용암·산)을 층별로 깨며 동료를 모아요. 길게 눌렀다 놓아 주사위를 굴리고, 길을 직접 그려 움직이고, 동료마다 고유 특기로 싸워요.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
@@ -366,7 +366,7 @@ body{background:#080f1d}
 .sheet .btns .manaCast{background:#27629b;color:white;grid-column:1/-1}.sheet .btns .manaCast:disabled{background:#566179;color:#d6d9e0}
 @media(prefers-reduced-motion:reduce){.home *,.home *:after,.outbound .world{animation:none!important}}
 
-/* ===== v0.7.8 모험가의 지도 ===== */
+/* ===== v0.7.9 모험가의 지도 ===== */
 .field{background:#2b2420}
 .parch{position:relative;margin:0 6px;padding:30px 10px 12px;border-radius:6px;
  background:#e9d6ac;background-image:radial-gradient(#b48a4a22 1px,transparent 1.5px),radial-gradient(#fff6 2px,transparent 3px);background-size:7px 7px,23px 19px;
@@ -409,7 +409,7 @@ canvas.die3d.out{opacity:0}
 .dnum3d{position:fixed;z-index:31;transform:translate(-50%,-50%);font:900 34px "Galmuri11",system-ui;color:#ffd35c;text-shadow:0 3px 0 #2b2338,0 0 14px #ff9f4a;pointer-events:none;animation:numpop3 .45s cubic-bezier(.2,1.6,.4,1)}
 .dnum3d.star{color:#efe6ff;text-shadow:0 3px 0 #2b2338,0 0 16px #a48cff}
 @keyframes numpop3{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%) scale(1)}}
-/* ===== v0.7.8 전투 카메라 (XR식 좌우 패닝) ===== */
+/* ===== v0.7.9 전투 카메라 (XR식 좌우 패닝) ===== */
 @property --cam{syntax:'<number>';inherits:true;initial-value:0}
 @property --zoom{syntax:'<number>';inherits:true;initial-value:1}
 .combat .arena{--cam:0;--zoom:1;perspective:600px}
@@ -6000,7 +6000,7 @@ window.ANIM={"hero":poses061('s','se'),"dan":{"idle":["data:image/png;base64,iVB
 </script>
 <script>
 ﻿'use strict';
-// 주사위 원정대 — v0.7.8
+// 주사위 원정대 — v0.7.9
 // 세 동료와 시작 → 던전(여러 스테이지)을 깨며 동료를 모은다. 파티는 최대 3명.
 // 맨 위 "데이터" 부분만 고쳐도 동료·적·던전이 바뀐다.
 
@@ -6019,7 +6019,7 @@ const HEROES = {
   momo: { name: '모모', job: '견습 마법사', faces: [2, 2, 3, 3, 4, 4], hp: 8, atk: 0, def: 0, skill: 1, sp: [2, 4, 6],
     skills: [['짝수', '불꽃', '눈+2, 적의 방어를 무시해요'], ['짝수', '회복', '가장 다친 동료를 눈만큼 치료']], passive: '샘물 마법 — 샘에서 모두 체력 +3 더', move: '없음' },
   doto: { name: '도토', job: '도끼 전사', faces: [1, 1, 5, 5, 6, 6], hp: 11, atk: 2, def: 0, skill: 0, sp: [5, 6],
-    skills: [['5·6', '두 번 베기', '(눈+힘)을 두 번 때려요']], passive: '없음', move: '덤불·오르막도 1걸음으로 헤치고 가요' },
+    skills: [['5·6', '두 번 베기', '(눈+힘)으로 베고, 그 절반으로 한 번 더 베어요']], passive: '없음', move: '덤불·오르막도 1걸음으로 헤치고 가요' },
   lulu: { name: '루루', job: '곰 수호자', faces: [3, 3, 3, 4, 4, 4], hp: 15, atk: 0, def: 2, skill: 0, sp: [4],
     skills: [['4', '도발', '막기 +2, 적의 다음 행동까지 공격을 혼자 받아요']], passive: '두꺼운 털', move: '용암 위를 걸어도 안 다쳐요' },
   sol: { name: '솔솔', job: '음유시인', faces: [2, 3, 3, 4, 4, 5], hp: 8, atk: 0, def: 0, skill: 1, sp: [3],
@@ -6104,7 +6104,7 @@ const EVENTS = [
 // ============================================================
 // 상태
 // ============================================================
-const SAVE_KEY = 'dice_078';
+const SAVE_KEY = 'dice_079';
 let D;
 const U = { tab: 'camp',opening:true, mode: 'idle', modal: null, rolled: null, mv: null, info: null, tips: [], msg: '', weight: false, fast: false, busyFx: false };
 const app = document.getElementById('app');
@@ -6115,7 +6115,7 @@ function freshSave() {
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(D)); } catch (e) { } }
 function load() {
-  try { D = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem('dice_077') || localStorage.getItem('dice_076') || localStorage.getItem('dice_075') || localStorage.getItem('dice_074') || localStorage.getItem('dice_073') || localStorage.getItem('dice_072') || localStorage.getItem('dice_071') || localStorage.getItem('dice_070') || localStorage.getItem('dice_069') || localStorage.getItem('dice_068') || localStorage.getItem('dice_067') || localStorage.getItem('dice_066') || localStorage.getItem('dice_065') || localStorage.getItem('dice_064') || localStorage.getItem('dice_063') || localStorage.getItem('dice_062') || localStorage.getItem('dice_061') || localStorage.getItem('dice_060') || localStorage.getItem('dice_059') || localStorage.getItem('dice_preview_058') || localStorage.getItem('dice_map_056')); } catch (e) { D = null; }
+  try { D = JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem('dice_078') || localStorage.getItem('dice_077') || localStorage.getItem('dice_076') || localStorage.getItem('dice_075') || localStorage.getItem('dice_074') || localStorage.getItem('dice_073') || localStorage.getItem('dice_072') || localStorage.getItem('dice_071') || localStorage.getItem('dice_070') || localStorage.getItem('dice_069') || localStorage.getItem('dice_068') || localStorage.getItem('dice_067') || localStorage.getItem('dice_066') || localStorage.getItem('dice_065') || localStorage.getItem('dice_064') || localStorage.getItem('dice_063') || localStorage.getItem('dice_062') || localStorage.getItem('dice_061') || localStorage.getItem('dice_060') || localStorage.getItem('dice_059') || localStorage.getItem('dice_preview_058') || localStorage.getItem('dice_map_056')); } catch (e) { D = null; }
   if (!D || !D.meta) D = freshSave();
 }
 
@@ -6553,7 +6553,7 @@ function controls(valid,roll,did){
 const FACE_ROT = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function faceEl(v, cls) { const f = el('div', { cls: `face ${cls}` }); for (let k = 0; k < 9; k++) f.append(el('i', { cls: PIPS[v].includes(k) ? 'on' : '' })); return f; }
-// v0.7.8 3D 주사위: 보드(우리 파티 칸) 위로 떨어져 통통 튀고 멈춘다.
+// v0.7.9 3D 주사위: 보드(우리 파티 칸) 위로 떨어져 통통 튀고 멈춘다.
 // 평소 주사위 = A+C 모험가의 주사위(상아색 + 동료 색), 별자리 주사위 = B(특별 이벤트로 얻는 보랏빛 보석)
 const HCOL={hero:'#d4483b',dan:'#3a78d8',momo:'#9a5ae0',whi:'#3aa86a',doto:'#c9782a',lulu:'#e0609a',sol:'#d8a82a',kong:'#8a6646',star:'#5866e0'};
 // 조약돌 '딱' 소리 (첫 터치 때 소리 장치를 깨운다)
@@ -6967,7 +6967,7 @@ function battleActions(i, v) {
   if (id === 'dan') sp(`강타 ${10 + A} (6)`, v === 6, 'smash');
   if (id === 'whi') sp('숨기 (1)', v === 1, 'hide');
   if (id === 'momo') { sp(`불꽃 ${v + 2} (짝수)`, v % 2 === 0, 'fire'); sp(`회복 ${v} (짝수)`, v % 2 === 0, 'heal'); }
-  if (id === 'doto') sp(`두 번 베기 ${v + A}×2 (5·6)`, v >= 5, 'double');
+  if (id === 'doto') sp(`두 번 베기 ${v + A}+${Math.ceil((v + A) / 2)} (5·6)`, v >= 5, 'double');
   if (id === 'lulu') sp('도발 (4)', v === 4, 'taunt');
   if (id === 'sol') sp('노래 (3)', v === 3, 'song');
   if (id === 'kong') sp(b.stolen ? '훔치기 (이미 씀)' : '훔치기 (2)', v === 2 && !b.stolen, 'steal');
@@ -6987,7 +6987,7 @@ function act(i, type, v) {
   if (type === 'hide') { b.hide = true; label = '숨기'; blog(`${m.name}: "다들 숨어!" 이번 공격을 피해요`); }
   if (type === 'fire') { label = `불꽃 ${v + 2}`; blog(`${m.name}의 불꽃! ${dealEnemy(v + 2, true)}`); }
   if (type === 'heal') { const tg = aliveList().sort((a, c) => P(a).hp / M(a).hp - P(c).hp / M(c).hp)[0]; const n = heal(tg, v); label = `회복 ${v}`; blog(`${iga(m.name)} ${eul(M(tg).name)} 치료 +${n}`); }
-  if (type === 'double') { label = '두 번 베기'; blog(`${m.name}의 두 번 베기! ${dealEnemy(v + A)} + ${dealEnemy(v + A)}`); }
+  if (type === 'double') { label = '두 번 베기'; blog(`${m.name}의 두 번 베기! ${dealEnemy(v + A)} + ${dealEnemy(Math.ceil((v + A) / 2))}`); }
   if (type === 'taunt') { b.taunt = i; b.block += 2; label = '도발'; blog(`${m.name}: "이리 와!" 공격을 대신 받아요 (막기 +2)`); }
   if (type === 'song') { b.song = i; label = '노래'; blog(`${m.name}의 노래♪ 다음 동료 눈 +2`); }
   if (type === 'steal') { b.stolen = true; const it = pick(['weight', 'knife', 'potion']); D.meta.items[it]++; label = '훔치기'; blog(`${iga(m.name)} ${eul(ITEMS[it].name)} 훔쳤어요!`); }
@@ -7371,7 +7371,7 @@ function setView() {
       el('div', { cls: 'st' }, '켜면 게이지를 건너뛰고 완전히 무작위로 나와요.')),
     el('button', { cls: 'sub', on: () => { D.meta.tips = { intro: 1 }; D.meta.rolls = 0; save(); say(''); } }, '튜토리얼 안내 다시 보기'),
     el('button', { cls: 'sub', on: () => { U.modal = { title: '처음부터?', lines: ['동료·동전·클리어 기록이 모두 지워져요.'], buttons: [{ label: '지우고 처음부터', fn: () => { U.modal = null; D = freshSave(); U.tab='camp'; U.opening=true; save(); } }, { label: '취소', sub: true, fn: () => { U.modal = null; } }] }; } }, '처음부터 다시 하기'),
-    el('div', { cls: 'small', style: 'text-align:right' }, 'v0.7.8 · 그림: Codex · 코드: Claude')];
+    el('div', { cls: 'small', style: 'text-align:right' }, 'v0.7.9 · 그림: Codex · 코드: Claude')];
 }
 
 // ---------- 보드 ----------
@@ -7382,7 +7382,7 @@ const TERR_TILE = { '~': 't_gap', '=': 't_bridge', i: 't_ice', l: 't_lava' };   
 const TERR_OVER = { '#': 't_rock', ',': 't_bush', '^': 't_climb' };             // 바닥 위에 얹힘
 const OBJ = { T: 'o_chest', X: 'o_trap', W: 'o_spring', '?': 'o_event', '*': 'o_star', N: 'o_nest', $: 'o_coin', '+': 'o_herb', E: 'o_stairs', B: 'o_bossgate', R: 'o_cage', S: 'o_camp' };
 // 보드 칸 하나: 바닥 → 지형 → 물건 → 캐릭터 → 길 표시 순으로 겹친다
-// v0.7.8 모험가의 지도: 양피지 위의 판, 빨간 점선 길, 리본 제목, 나침반
+// v0.7.9 모험가의 지도: 양피지 위의 판, 빨간 점선 길, 리본 제목, 나침반
 function mapInk(board,r,mv,n){
  const N2=n+2,ids=mv&&mv.path.length?[r.pos,...mv.path]:[];
  const c=id=>[(id%n)+1.5,Math.floor(id/n)+1.5];
@@ -7402,7 +7402,7 @@ function parchment(board,r,dg){
   el('div',{cls:'compass',html:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="#6b4a2a" stroke-width="1.5"/><circle cx="20" cy="20" r="13" fill="none" stroke="#6b4a2a55" stroke-width="1"/><path d="M20 3L24 20 20 37 16 20Z" fill="#6b4a2a"/><path d="M20 3L24 20H16Z" fill="#a8322a"/><path d="M3 20L20 17 37 20 20 23Z" fill="#6b4a2a88"/><text x="20" y="1.5" font-size="6" text-anchor="middle" fill="#6b4a2a" font-weight="700">N</text></svg>'}));
 }
 
-// v0.7.8 전투 카메라 (XR식 좌우 패닝): 배경·적·동료가 깊이에 따라 다르게 움직인다.
+// v0.7.9 전투 카메라 (XR식 좌우 패닝): 배경·적·동료가 깊이에 따라 다르게 움직인다.
 // 렌더가 화면을 새로 그려도 카메라 상태는 여기 남아 있어서 끊기지 않는다.
 const CAM={x:0,z:1,tx:0,tz:1,boss:false,seq:null,until:0,raf:0};
 function camLoop(now){
@@ -7989,7 +7989,7 @@ render();
 })();
 </script>
 <style id="stage058">
-/* ===== v0.7.8 전투 무대 (stage058) ===== */
+/* ===== v0.7.9 전투 무대 (stage058) ===== */
 .combat .arena.stage{--cam:0;--pan:0;--zoom:1;--u:.5cqw;container-type:inline-size;aspect-ratio:2;max-height:none;height:auto;background:#0c0a14;mask-image:none;perspective:none;image-rendering:pixelated}
 .combat .arena.stage.boss{aspect-ratio:200/111}
 .arena.stage .stl{position:absolute;top:0;height:100%;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;
@@ -8030,7 +8030,7 @@ render();
 @media(prefers-reduced-motion:reduce){.arena.stage .stboss{animation:none}}
 </style>
 <script>
-// ===== v0.7.8 전투 무대 (stage058): 픽셀 배경 + 원근 바닥 + 시차 패닝 + 머리 위 체력 =====
+// ===== v0.7.9 전투 무대 (stage058): 픽셀 배경 + 원근 바닥 + 시차 패닝 + 머리 위 체력 =====
 (()=>{
 if(typeof backdrop!=='function'||typeof encounter!=='function')return;
 const W=240,T=32,TS=64,D0=1.6;                 // 화면 폭(아트 픽셀), 바닥 타일 크기
@@ -8342,7 +8342,7 @@ if(typeof D==='object'&&D.run?.battle&&typeof render==='function')render();
 @media(prefers-reduced-motion:reduce){.hitfx .ring,.hitfx .glow{animation-duration:.3s}.snd058.flash1{animation-duration:.3s}}
 </style>
 <script id="snd058js">
-// v0.7.8 소리·연출 모듈 (sound058): 칩튠 배경음, 징글, 발소리·타격음, 조우/승리/패배 연출
+// v0.7.9 소리·연출 모듈 (sound058): 칩튠 배경음, 징글, 발소리·타격음, 조우/승리/패배 연출
 // 게임 코드 위에 덧씌우기만 한다: 전투 무대(arena)의 transform·카메라는 건드리지 않고, 화면 위 오버레이만 쓴다.
 (()=>{
 'use strict';
@@ -11083,7 +11083,7 @@ if(!location.hash&&!D.run)playIntro()
 #app .cam076 .home076:focus-visible{outline:2px solid #fff2bb;outline-offset:2px}
 </style>
 <script id="camera076-js">
-// camera076 — v0.7.8 필드 카메라
+// camera076 — v0.7.9 필드 카메라
 //  · 판 전체 축소를 없애고 타일 하나 = 64 CSS px (래스터는 32px 시트를 정수 2배로).
 //  · 마우스/터치 드래그로 이동, 판 경계 밖으로 못 나감. 드래그 뒤 click은 버려서 칸 탭 오작동을 막는다.
 //  · 입장(새 판·불러오기)하면 용사를 즉시 가운데로, 이동하면 걸음과 같은 속도로 따라간다.
@@ -12023,7 +12023,7 @@ if((D.run?.story077||U.tab==='map')&&!U.walking)render()
 @media(prefers-reduced-motion:reduce){.arena .turnmark078,.arena .aimmark078{animation:none}}
 </style>
 <script id="speed078-js">
-// speed078 — 속도 게이지 전투 (v0.7.8)
+// speed078 — 속도 게이지 전투 (v0.7.9)
 //  · 파티원 각자와 적이 속도에 따라 차례를 얻는다 (정수 CTB). 빠른 쪽이 더 자주 행동한다.
 //    각 유닛의 at = 다음 행동 시각. 가장 작은 at가 다음 차례, 동점이면 파티(앞 번호) → 적.
 //    행동하면 at += 840/속도. 시간은 행동 단위로만 흐르므로 고르는 동안에는 멈춰 있다.
@@ -12034,7 +12034,8 @@ if((D.run?.story077||U.tab==='map')&&!U.walking)render()
 'use strict'
 if(window.speed078||typeof act!=='function'||typeof pickIntent!=='function'||typeof battleView!=='function')return
 const STEP=840
-const SPD={hero:5,dan:4,whi:7,momo:4,doto:5,lulu:3,sol:5,kong:7,star:4}
+// v0.7.9 속도 4~6 (sim078.cjs): 탱커 루루·단단은 적과 비슷하게, 한 방이 센 도토는 느리게, 휘리·콩이는 6
+const SPD={hero:5,dan:5,whi:6,momo:5,doto:4,lulu:4,sol:5,kong:6,star:5}
 const FOE={jelly:4,bat:6,boss_mush:5,snake:5,monkey:6,boss_flower:4,scorpion:4,vulture:6,boss_worm:4,wolf:6,snowman:3,boss_queen:5,fslime:4,salamander:5,boss_golem:3,goat:5,eagle:7,boss_giant:4}
 const FROZEN='얼어붙음 ❄'
 const B=()=>D.run&&D.run.battle||null
