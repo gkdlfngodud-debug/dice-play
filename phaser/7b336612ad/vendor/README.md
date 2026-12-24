@@ -1,0 +1,2 @@
+- `phaser.esm.min.js`: Phaser 4.3.0 (npm `phaser@4.3.0`, `dist/phaser.esm.min.js`). MIT, `PHASER-LICENSE.md`.
+- 글꼴: 갈무리 2.40.3 (npm `galmuri@2.40.3`)을 `tools/phaser-font.mjs`로 도트 글꼴로 뽑음. SIL OFL 1.1, `../assets/font/GALMURI-LICENSE.txt`.
