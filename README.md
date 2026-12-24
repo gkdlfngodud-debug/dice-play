@@ -2,4 +2,6 @@
 
 - 최신: [v0.7.9](https://gkdlfngodud-debug.github.io/dice-play/)
 
+- 모바일 테스트판: [v0.8.2](https://gkdlfngodud-debug.github.io/dice-play/test/)
+
 - [업데이트 내역](https://gkdlfngodud-debug.github.io/dice-play/updates/)
