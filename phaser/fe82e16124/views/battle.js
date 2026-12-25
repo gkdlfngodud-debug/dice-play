@@ -247,10 +247,10 @@ export default class Battle {
   life(add, a, now) {
     const { ui, G } = this, p = G.P(a.i), box = ui.add.container(a.x, 0); box.add(this.gauge(a.y + 6, 50, p.hp / G.stat(p.id).hp)); if (now) box.add(pointer(ui).setPosition(0, a.y - 74)); add(box); this.tags.push([box, a])
   }
-  // 적 머리 위: 다음에 할 일을 그림과 숫자로, 노리는 동료는 얼굴로
+  // 적 머리 위: 다음에 할 일을 그림과 숫자로, 노리는 동료는 얼굴로. 화면이 낮아 머리 위에 자리가 없으면 오른쪽 옆에 둔다
   tell(add, it) {
     const { ui, G, foe } = this, n = it.v == null ? '' : it.n > 1 ? `${it.v}×${it.n}` : String(it.v), nw = n ? measure(ui, 'g14b', n) + 5 : 0, one = !it.any && it.t !== 'aoe' && it.targets.length ? G.P(it.targets[0]).id : null, who = one ? 46 : it.any || it.t === 'aoe' ? 38 : 0
-    const good = it.t === 'guard' || it.t === 'heal', pw = 28 + nw + who, head = foe.y - foe.height, room = head - TOP >= 48, y = room ? head - 46 : TOP + 4, x = -(pw >> 1), box = ui.add.container(foe.x, 0)
+    const good = it.t === 'guard' || it.t === 'heal', pw = 28 + nw + who, head = foe.y - foe.height, room = head - TOP >= 48, y = room ? head - 46 : TOP + 4, x = room ? -(pw >> 1) : Math.min((Math.min(foe.size, 116) >> 1) - 4, screen.w - 4 - pw - foe.x), box = ui.add.container(foe.x, 0)
     if (room) box.add(this.gauge(head - 12, 58, this.b.hp / this.b.max, true))
     box.add([this.pill(x, y, pw, 30, good ? 0x10303a : 0x2c1428, good ? 0x4fd0bd : 0xd05a5a), icon(ui, MARK[it.t], x + 7, y + 7)]); if (n) box.add(text(ui, x + 26, y + 8, n, { f: 'g14b', color: good ? C.teal : 0xffb0a0 }))
     if (who) box.add(icon(ui, 'right', x + 24 + nw, y + 7)); if (one) box.add(face(ui, one, x + 39 + nw, y + 3, 28, 24)); else if (who) box.add(icon(ui, it.any ? 'dice' : 'team', x + 41 + nw, y + 7))

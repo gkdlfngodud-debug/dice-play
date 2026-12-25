@@ -28,4 +28,4 @@ export default class Boot extends Phaser.Scene {
   create() { this.scene.launch('board'); this.scene.launch('ui'); this.scene.stop() }
 }
 // 아직 다 그려지지 않은 그림 묶음. 새 그림이 생기면 여기에 더한다
-const NORTH = ['hero'], BIG_PACK = [], CAMP = false
+const NORTH = Object.keys(HEROES), BIG_PACK = ['jelly', 'fslime'], CAMP = true

@@ -37,14 +37,14 @@ export default class Camp {
     const room = h - NAV - line, cx = w >> 1, fy = line + Math.round(room * 0.52), camp = ui.textures.exists('camp'); this.fire = [cx, fy]
     // 불빛: 칸이 들쭉날쭉한 동그라미
     this.glow = ui.add.graphics(); S.add(this.glow)
-    const prop = (k, x, foot, frame) => { const im = camp ? ui.add.image(x - 64, foot - 120, 'camp', k) : ui.add.image(x - 32, foot - 58, 'object', frame); im.setOrigin(0); S.add(im); return im }
-    prop(0, 62, line + 34, 11); prop(2, w - 66, line + 36, camp ? 0 : 0); if (camp) prop(3, w - 44, line + Math.round(room * 0.5) + 30, 0)
+    const prop = (k, x, foot, frame) => { const im = camp ? ui.add.image(x - 64, foot - 108, 'camp', k) : ui.add.image(x - 32, foot - 58, 'object', frame); im.setOrigin(0); S.add(im); return im }
+    prop(0, 62, line + 34, 11); prop(2, w - 66, line + 36, camp ? 0 : 0); if (camp) prop(3, cx, line + 24, 0)
     prop(1, cx, fy + 14, camp ? 0 : 11).setVisible(camp); if (!camp) { const f = ui.add.image(cx - 32, fy - 46, 'f-lava', 9).setOrigin(0); S.add(f) }
     // 모인 동료들. 불을 둥글게 둘러싼다
     const list = ui.meta.recruits, n = list.length, rx = Math.min(150, (w >> 1) - 40), ry = Math.min(92, Math.round(room * 0.36))
     this.cast = list.map((id, k) => { const a = n === 1 ? Math.PI * 0.8 : Math.PI * (0.95 - 0.9 * k / (n - 1)) + (n > 5 && k % 2 ? 0 : 0), x = Math.round(cx + Math.cos(a) * rx), y = Math.round(fy + Math.sin(a) * ry * (k % 2 ? 1 : 0.72) + 18); return { id, x, y, k } }).sort((a, b) => a.y - b.y)
     for (const c of this.cast) { c.sprite = ui.add.sprite(c.x - 28, c.y - 60, c.id, 0).setOrigin(0).setFlipX(c.x > cx).setTint(0xdfe4ff); S.add([ui.add.image(c.x - 18, c.y - 5, 'shadow').setOrigin(0), c.sprite]) }
-    this.fox = ui.add.sprite(cx - 24, fy + ry + 2, 'fox-idle', 0).setOrigin(0); if (ui.meta.clr['0-1']) S.add(this.fox); else this.fox.setVisible(false)
+    this.fox = ui.add.sprite(cx - 24, Math.min(fy + ry + 2, h - NAV - 46), 'fox-idle', 0).setOrigin(0); if (ui.meta.clr['0-1']) S.add(this.fox); else this.fox.setVisible(false)
   }
   update(time, delta) {
     if (!this.cast) return; this.clock += delta
