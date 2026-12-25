@@ -4,7 +4,7 @@ import { screen } from './screen.js'
 
 // 배경은 2×2 굵은 도트. 네 점 가운데 가장 많은 색(같으면 왼쪽 위)을 쓴다
 function coarse(b, w, h) {
-  for (let y = 0; y + 1 < h; y += 2) for (let x = 0; x + 1 < w; x += 2) { const i = y * w + x, p = b[i], q = b[i + 1], r = b[i + w], s = b[i + w + 1], c = p === q || p === r || p === s ? p : q === r || q === s ? q : r === s ? r : p; b[i] = b[i + 1] = b[i + w] = b[i + w + 1] = c }
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const i = y * w + x, X = x + 1 < w ? 1 : 0, Y = y + 1 < h ? w : 0, p = b[i], q = b[i + X], r = b[i + Y], s = b[i + X + Y], c = p === q || p === r || p === s ? p : q === r || q === s ? q : r === s ? r : p; b[i] = b[i + X] = b[i + Y] = b[i + X + Y] = c }
   return b
 }
 const even = v => Math.round(v / 2) * 2

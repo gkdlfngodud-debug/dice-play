@@ -47,7 +47,7 @@ export default class Ui extends Phaser.Scene {
     const s = screen; this.cameras.main.setOrigin(0, 0).setZoom(s.S).setSize(s.devW, s.devH)
     for (const c of [this.stage, this.back, this.front, this.float, this.fx, this.top, this.shade]) c.setPosition(s.x, s.y)
     this.cancelHold(); this.drag = null
-    if (this.view) { this.view.resize?.(); this.refresh() }
+    if (this.view) { if (!s.tilt) this.view.resize?.(); this.refresh() } // 눕힌 동안에는 배치하지 않는다. 세우면 다시 한다
   }
   anim(ms, fn) { return this.jobs.run(ms, fn) }
   wait(ms) { return this.jobs.run(ms) }

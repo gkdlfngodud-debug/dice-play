@@ -59,9 +59,9 @@ export default class Battle {
   // ---------- 싸움터 ----------
   // 위에서부터: 막대, 무대, 적의 체력, 행동 순서, (인물 띠), 게이지, 동료 카드
   layout() {
-    const { w, h } = screen, room = h - DOCK_H - GAP - TOP, order = room > 340 ? 56 : 50, info = 42; let H = Math.min(Math.round(w * 0.66), room - order - info), left = room - H - order - info, strip = 0
+    const { w, h } = screen, room = h - DOCK_H - GAP - TOP, order = room > 340 ? 56 : 50, info = 42; let H = Math.max(96, Math.min(Math.round(w * 0.66), room - order - info)), left = room - H - order - info, strip = 0
     if (left >= STRIP + 4) { strip = Math.min(122, left - 4); left -= strip + 4 }
-    const more = Math.min(left, Math.round(w * 0.09)); H += more; left -= more
+    const more = Math.min(left, Math.round(w * 0.09)); if (more > 0) { H += more; left -= more }
     const y = TOP + H, gap = left >> 1; return { H, info: y + (gap >> 1), order: y + info + gap, bh: order, strip: strip && { y: y + info + gap + order + 2, h: strip }, dy: h - DOCK_H }
   }
   build() {

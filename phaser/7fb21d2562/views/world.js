@@ -8,7 +8,7 @@ import { C, nine, icon, big, text, measure, face, pointer } from '../ui/kit.js'
 import { paintIsles } from '../ui/isles.js'
 import { tick, music } from '../sound.js'
 
-const SIGN = [[21, 80.5], [30, 71], [78, 71.5], [24, 38.5], [42, 23], [79, 18.5]], EDGE = [0x7fc65a, 0x47a86a, 0xf0a55e, 0x9fd4f2, 0xe0664a, 0xb9bfbe] // 지역 이름표 자리(%)와 테두리 색
+const SIGN = [[21, 80.5], [30, 71], [78, 71.5], [24, 38.5], [54, 23], [79, 18.5]], EDGE = [0x7fc65a, 0x47a86a, 0xf0a55e, 0x9fd4f2, 0xe0664a, 0xb9bfbe] // 지역 이름표 자리(%)와 테두리 색
 const MAP_H = 1290, NAV = 58, SHEET = 220
 const RULE = { gold: ['gold', '동전이 많아요'], swarm: ['swarm', '적이 많아요'], dark: ['dark', '멀리 안 보여요'], stars: ['starfall', '별이 하나 더'], spring: ['mana', '샘이 많아요'] }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v

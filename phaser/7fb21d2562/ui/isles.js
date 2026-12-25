@@ -29,11 +29,15 @@ function brush(g) {
 // 돌려주는 그림은 W×H의 절반 크기다. 두 배로 놓아야 한다
 export function paintIsles(scene, box, { W, H, ox, top, open, keep = [] }) {
   const key = `isles:${W}x${H}:${box.w}:${[...open].sort().join('')}`; if (scene.textures.exists(key)) return key
-  const cw = Math.ceil(W / 2), ch = Math.ceil(H / 2), t = scene.textures.createCanvas(key, cw, ch), g = t.getContext(), { r, rnd, tree, peak } = brush(g)
+  for (const old of scene.textures.getTextureKeys()) if (old.startsWith('isles:')) scene.textures.remove(old) // 큰 그림이라 한 장만 둔다
+  const cw = Math.ceil(W / 2), ch = Math.ceil(H / 2), t = scene.textures.createCanvas(key, cw, ch), sea = t.getContext(), sheet = document.createElement('canvas'); sheet.width = cw; sheet.height = ch
+  const g = sheet.getContext('2d'), { r, rnd, tree, peak } = brush(g)
   const X = x => (x * 2 - ox) / box.w * 160, Y = y => (y * 2 - top - box.y0) / box.h * 414, U = u => (u / 160 * box.w + ox) / 2, V = v => (v / 414 * box.h + box.y0 + top) / 2
   const clear = keep.map(([x, y, q]) => [(x + ox) / 2, (y + top) / 2, q / 2])
   r(0, 0, cw, ch, '#142c4a'); for (let j = 0; j < cw * ch / 60; j++) { const x = rnd(cw), y = rnd(ch); r(x, y, 2 + rnd(6), 1, rnd(4) ? '#1b4061' : '#265476'); if (!rnd(6)) r(x + 2, y - 1, 2, 1, '#75b1ba') }
-  for (let k = 5; k >= 0; k--) {
+  sea.drawImage(sheet, 0, 0)
+  for (let k = 5; k >= 0; k--) { // 섬마다 따로 그려 얹는다. 잠긴 섬은 봉우리와 불티까지 통째로 어둡게 한다
+    g.clearRect(0, 0, cw, ch)
     const a = BIOME[k], land = LAND[k], points = [], dist = (px, py) => { const x = X(px), y = Y(py); let d = 99; for (const [u, v, w, h] of land) d = Math.min(d, ((x - u) / w) ** 2 + ((y - v) / h) ** 2); return d + 0.066 * Math.sin(x * 0.49 + y * 0.22) + 0.057 * Math.cos(y * 0.72 - x * 0.09) + 0.05 * Math.sin(x * 0.22 + y * 0.3) }
     const y0 = Math.max(0, Math.floor(V(Math.min(...land.map(l => l[1] - l[3])) - 8))), y1 = Math.min(ch - 1, Math.ceil(V(Math.max(...land.map(l => l[1] + l[3])) + 8)))
     for (let y = y0; y <= y1; y++) for (let x = 0; x < cw; x++) {
@@ -41,7 +45,8 @@ export function paintIsles(scene, box, { W, H, ox, top, open, keep = [] }) {
       r(x, y + 3, 1, 7, '#101e34'); r(x, y + 3, 1, 5, a[x % 7 < 2 ? 0 : 1]); r(x, y, 1, 3, a[1]); r(x, y, 1, 1, d > 0.91 ? a[4] : d > 0.8 ? a[3] : a[rnd(14) ? 2 : 3]); if (d < 0.76 && rnd(43) === 0) points.push([x, y])
     }
     for (const [x, y] of points) { const tall = k >= 3 ? 14 : 8, near = clear.some(([u, v, q]) => Math.abs(x - u) < q + 5 && y > v - q && y < v + q + tall); if (rnd(3) === 0 || near) r(x, y, 2, 1, a[4]); else if ((k >= 3 && rnd(3)) || (k === 2 && rnd(4) === 0)) peak(x, y, k, 7 + rnd(12)); else tree(x, y, k) }
-    if (!open.has(k)) { g.fillStyle = '#10163385'; for (let y = y0; y < y1 + 8; y++) for (let x = 0; x < cw; x++) if (dist(x, y) < 1.1 || dist(x, y - 5) < 1) g.fillRect(x, y, 1, 1) }
+    if (!open.has(k)) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#10163385'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over' }
+    sea.drawImage(sheet, 0, 0)
   }
   t.refresh(); return key
 }
