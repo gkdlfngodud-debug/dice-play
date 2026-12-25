@@ -74,7 +74,7 @@ export function outlined(scene, x, y, s, { f = 'g14b', color = C.gold } = {}) {
 // 큰 그림에서 얼굴만 떼어 보여 준다. x, y는 떼어 낸 조각의 왼쪽 위
 export const FACE = { w: 40, h: 34 }
 const FACE_AT = { hero: [8, 3], dan: [7, 6], momo: [6, 9], whi: [9, 7], doto: [12, 9], lulu: [7, 9], sol: [11, 8], kong: [11, 9], star: [6, 7],
-  boss_mush: [20, 10], boss_flower: [20, 34], boss_worm: [16, 12], boss_queen: [20, 14], boss_golem: [20, 18], boss_giant: [20, 22], jelly: [12, 16], fslime: [12, 14], bat: [12, 12] }
+  boss_mush: [20, 10], boss_flower: [20, 34], boss_worm: [16, 12], boss_queen: [20, 14], boss_golem: [20, 18], boss_giant: [20, 22], jelly: [12, 21], fslime: [12, 24], bat: [12, 12] }
 export function face(scene, key, x, y, w = FACE.w, h = FACE.h) {
   const [fx, fy] = FACE_AT[key] || [12, 12], dx = fx + ((FACE.w - w) >> 1)
   return scene.add.image(x - dx, y - fy, key, 0).setOrigin(0).setCrop(dx, fy, w, h)

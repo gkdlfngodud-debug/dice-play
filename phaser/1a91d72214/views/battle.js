@@ -8,7 +8,7 @@ import { drawCards, drawItems, drawStrip, givePotion, DOCK_H, CARD_H, STRIP } fr
 import Arena from '../ui/arena.js'
 import { tick, tone, chime, coin, hit, guard, heal, magic, bad, fanfare, noise, pebble, music } from '../sound.js'
 
-const TOP = 38, GAP = 18, HAM = { jelly: 1, fslime: 1 } // GAP: 행동 순서와 게이지 사이. 연계 표시가 들어간다
+const TOP = 38, GAP = 18, HEAP = { jelly: 92, fslime: 102 } // GAP: 행동 순서와 게이지 사이. 연계 표시가 들어간다. HEAP: 뭉친 슬라임의 키
 const SPELL_ART = { hero: 'starblade', dan: 'oath', momo: 'starfall' }
 const NAME = { atk: '공격', block: '막기', hero: '일격', smash: '강타', hide: '숨기', fire: '불꽃', heal: '회복', double: '두 번', taunt: '도발', song: '노래', steal: '훔치기', refill: '별점', mana: { hero: '별빛 베기', dan: '맹세', momo: '별비' } }
 const TELL = { atk: 'claw', multi: 'multi', aoe: 'aoe', guard: 'guard', heal: 'regen', freeze: 'freeze' }
@@ -71,18 +71,18 @@ export default class Battle {
     const { ui } = this, key = 'ring', w = 52, h = 18; if (ui.textures.exists(key)) return key
     const t = ui.textures.createCanvas(key, w, h), g = t.getContext(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot((x + 0.5 - w / 2) / (w / 2), (y + 0.5 - h / 2) / (h / 2)); if (d > 1 || d < 0.8) continue; g.fillStyle = d > 0.93 ? '#5b1a24' : y < h / 2 ? '#e8504a' : '#ff8a72'; g.fillRect(x, y, 1, 1) } t.refresh(); return key
   }
-  // 햄스터: 약한 짓을 할 때는 흩어져 있고, 센 짓을 준비하면 뭉쳐서 괴물 얼굴이 된다
-  packed() { const it = this.b.intent; return !!HAM[this.b.kind] && !this.b.over && (it.t === 'guard' || (it.t === 'atk' && it.v >= 4)) }
+  // 슬라임: 약한 짓을 할 때는 흩어져 있고, 센 짓을 준비하면 녹아 붙어서 괴물 얼굴이 된다
+  packed() { const it = this.b.intent; return !!HEAP[this.b.kind] && !this.b.over && (it.t === 'guard' || (it.t === 'atk' && it.v >= 4)) }
   shapeFoe(now) {
-    const { ui, b } = this, k = b.kind, f = this.foe, pack = this.packed(), herd = HAM[k] && !pack, big = pack && ui.textures.exists(k + '-big'), count = herd ? Math.max(1, Math.ceil(b.hp / b.max * 5)) : 1, key = [k, pack, count].join()
+    const { ui, b } = this, k = b.kind, f = this.foe, pack = this.packed(), herd = HEAP[k] && !pack, big = pack && ui.textures.exists(k + '-big'), count = herd ? Math.max(1, Math.ceil(b.hp / b.max * 5)) : 1, key = [k, pack, count].join()
     if (f.key === key) return; f.key = key
     f.parts.forEach(p => { p.sprite.destroy(); p.shadow.destroy() })
     const spots = herd ? [[0, 0], [-40, 12], [34, 14], [-22, -26], [24, -24]].slice(0, count) : [[0, 0]], size = big ? 128 : this.boss ? 80 : 64, foot = big ? 122 : this.boss ? 77 : 60
-    f.size = size; f.height = big ? 120 : this.boss ? 76 : count > 3 ? 84 : 58; f.low = count > 1 ? 12 : 0
-    f.parts = spots.map(([x, y], j) => { const s = { x, y, j, foot, half: size >> 1, shadow: this.shadow(0, 0, big ? 86 : this.boss ? 60 : 36), sprite: ui.add.sprite(0, 0, pack ? k + (big ? '-big' : '-pack') : k, 0).setOrigin(0) }; return s }).sort((a, c) => a.y - c.y)
+    f.size = size; f.height = big ? HEAP[k] : this.boss ? 76 : count > 3 ? 84 : 58; f.low = count > 1 ? 12 : 0
+    f.parts = spots.map(([x, y], j) => { const s = { x, y, j, foot, half: size >> 1, shadow: this.shadow(0, 0, big ? 104 : this.boss ? 60 : 36), sprite: ui.add.sprite(0, 0, pack ? k + (big ? '-big' : '-pack') : k, 0).setOrigin(0) }; return s }).sort((a, c) => a.y - c.y)
     for (const p of f.parts) this.cast.add([p.shadow, p.sprite])
     for (const p of f.parts) p.sprite.order = p.shadow.order = 0
-    if (!now && HAM[k]) { this.puff(f.x, f.y - 30); if (pack) { bad(); this.shake() } else noise({ f: 2600, len: 0.08, vol: 0.2 }) }
+    if (!now && HEAP[k]) { this.puff(f.x, f.y - 30); if (pack) { bad(); this.shake() } else noise({ f: 2600, len: 0.08, vol: 0.2 }) }
   }
   puff(x, y) { const { ui } = this; for (let k = 0; k < 3; k++) { const d = ui.add.image(x - 24 + [-26, 0, 26][k], y - 24 + [6, -8, 6][k], 'die', 14).setOrigin(0); ui.fx.add(d); ui.anim(300, p => d.setFrame(14 + Math.min(3, Math.floor(p * 4)))).then(() => d.destroy()) } }
   // 배우를 제자리에 놓는다. 매 프레임 부른다
@@ -206,7 +206,7 @@ export default class Battle {
     f.frame = 3; await ui.anim(520, p => { f.dx = [0, 3, -3, 0][Math.floor(p * 14) % 4]; f.gone = p > 0.55 && Math.floor(p * 30) % 2 === 0 }); f.gone = true; this.puff(f.x, f.y - 26); fanfare(); await ui.wait(280)
     if (!this.boss) {
       const { coins, item } = G.loot()
-      await ui.ask({ title: HAM[b.kind] ? '뿔뿔이 흩어졌어요!' : '이겼어요!', buttons: [{ label: '계속', icon: 'right' }], art: (add, x, y) => { const n = item ? 2 : 1, x0 = x - n * 28 + 2; add(icon(ui, 'coin', x0, y + 4), text(ui, x0 + 19, y + 6, '+' + coins, { f: 'g14b', color: C.gold })); if (item) add(icon(ui, item, x0 + 58, y + 4), text(ui, x0 + 77, y + 6, '+1', { f: 'g14b', color: C.gold })); return 28 } })
+      await ui.ask({ title: HEAP[b.kind] ? '뿔뿔이 흩어졌어요!' : '이겼어요!', buttons: [{ label: '계속', icon: 'right' }], art: (add, x, y) => { const n = item ? 2 : 1, x0 = x - n * 28 + 2; add(icon(ui, 'coin', x0, y + 4), text(ui, x0 + 19, y + 6, '+' + coins, { f: 'g14b', color: C.gold })); if (item) add(icon(ui, item, x0 + 58, y + 4), text(ui, x0 + 77, y + 6, '+1', { f: 'g14b', color: C.gold })); return 28 } })
     }
     const ret = G.endBattle(); return ui.go('field', { back: { ret } })
   }

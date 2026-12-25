@@ -4,4 +4,6 @@
 
 - 모바일 테스트판: [v0.8.2](https://gkdlfngodud-debug.github.io/dice-play/test/)
 
+- 새 화면 시험판: [v0.9.0](https://gkdlfngodud-debug.github.io/dice-play/phaser/)
+
 - [업데이트 내역](https://gkdlfngodud-debug.github.io/dice-play/updates/)
