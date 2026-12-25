@@ -3,7 +3,7 @@
 import { HEROES, ENEMY, STAGES, ZONES, ITEMS, CHAIN } from '../core/data.js'
 import { ATTACKS } from '../core/battle.js'
 import { screen } from '../ui/screen.js'
-import { C, nine, icon, big, text, measure, bar, face, mini } from '../ui/kit.js'
+import { C, nine, icon, big, text, measure, bar, face, mini, pointer } from '../ui/kit.js'
 import { drawCards, drawItems, givePotion, DOCK_H, CARD_H } from '../ui/dock.js'
 import { iHash } from '../scenes/board.js'
 import { tick, tone, chime, coin, hit, guard, heal, magic, bad, fanfare, noise, pebble, music } from '../sound.js'
@@ -26,7 +26,7 @@ export default class Battle {
     this.zone = ZONES[STAGES[G.run.stage].k].id; this.build(); music(this.boss ? 'boss' : 'battle')
   }
   async ready() {
-    const { ui } = this, big = this.boss
+    const { ui, G } = this, big = this.boss, see = G.aliveList(); this.cut(G.P(see[G.battle().ctb.n % see.length]).id, 'encounter', big ? 1500 : 900)
     if (big) { bad(); this.shake(); ui.pop(this.foe.x, this.foe.y - 96, 'skull', ENEMY[this.b.kind].name, C.red) } else tone(330, { to: 520, len: 0.14 })
     await ui.wait(big ? 900 : 450)
     if (!this.G.meta.tips.battle) { await this.teach(); this.G.meta.tips.battle = 1 }
@@ -39,6 +39,8 @@ export default class Battle {
       add(icon(ui, 'shield', x + 20, y + 6), text(ui, x + 39, y + 8, '4', { f: 'g14b', color: C.red }), icon(ui, 'right', x + 54, y + 6), icon(ui, 'mana', x + 74, y + 6)); return 32 } })
   }
   leave() { this.actors = []; this.arena = null }
+  // 컷인은 싸움터 위의 하늘에 건다. 낮은 화면에서는 위아래를 자른다
+  cut(id, kind, hold) { const room = this.floor - TOP - 4, h = Math.min(144, room - 14); this.ui.cut(id, kind, { y: TOP + 2 + ((room - h - 14) >> 1), h, hold }) }
   resize() { this.build() }
 
   // ---------- 싸움터 ----------
@@ -57,7 +59,7 @@ export default class Battle {
     const n = G.run.party.length, room = h - DOCK_H - floor, gap = Math.max(34, Math.min(62, Math.floor((room - 44) / Math.max(1, n)))), first = floor + Math.max(38, Math.round((room - 20 - gap * (n - 1)) / 2) + 14)
     this.actors = G.run.party.map((p, i) => { const x = (n === 1 ? 84 : [92, 48, 104][i]), y = first + i * gap; return this.actor(p.id, x, y, i) })
     // 적
-    const fy = Math.min(h - DOCK_H - 34, first + Math.round(gap * (n - 1) / 2) + 14); this.foe = { x: w - (this.boss ? 84 : 80), y: fy, dx: 0, dy: 0, frame: 0, parts: [] }
+    const fy = Math.min(h - DOCK_H - (HAM[this.b.kind] ? 88 : 76), first + Math.round(gap * (n - 1) / 2) + 14); this.foe = { x: w - (this.boss ? 84 : 80), y: fy, dx: 0, dy: 0, frame: 0, parts: [] }
     this.shapeFoe(true); this.pose()
   }
   shadow(x, y, w = 36) {
@@ -73,7 +75,7 @@ export default class Battle {
     if (f.key === key) return; f.key = key
     f.parts.forEach(p => { p.sprite.destroy(); p.shadow.destroy() })
     const spots = herd ? [[0, 0], [-40, 12], [34, 14], [-22, -26], [24, -24]].slice(0, count) : [[0, 0]], size = big ? 128 : this.boss ? 80 : 64, foot = big ? 122 : this.boss ? 77 : 60
-    f.size = size; f.height = big ? 120 : this.boss ? 76 : 58
+    f.size = size; f.height = big ? 120 : this.boss ? 76 : count > 3 ? 84 : 58; f.low = count > 1 ? 12 : 0
     f.parts = spots.map(([x, y], j) => { const s = { x, y, j, foot, half: size >> 1, shadow: this.shadow(0, 0, big ? 86 : this.boss ? 60 : 36), sprite: ui.add.sprite(0, 0, pack ? k + (big ? '-big' : '-pack') : k, 0).setOrigin(0) }; return s }).sort((a, c) => a.y - c.y)
     for (const p of f.parts) this.cast.add([p.shadow, p.sprite])
     if (!now && HAM[k]) { this.puff(f.x, f.y - 30); if (pack) { bad(); this.shake() } else noise({ f: 2600, len: 0.08, vol: 0.2 }) }
@@ -128,7 +130,7 @@ export default class Battle {
 
   async act(type) {
     const { G, ui, b } = this, i = this.cur, a = this.actors[i], id = G.P(i).id, out = G.act(type); if (!out) return
-    ui.busy = true; this.phase = 'wait'; ui.refresh()
+    ui.busy = true; this.phase = 'wait'; ui.refresh(); if (type !== 'block' && type !== 'hide') this.cut(id, 'attack')
     const strike = ATTACKS.includes(type) || (type === 'mana' && id !== 'dan' && id !== 'momo')
     if (strike) {
       const far = type === 'fire' || id === 'whi' || id === 'momo' || id === 'star' || id === 'sol', tx = this.foe.x - this.foe.size / 2 - 26 - a.x, ty = this.foe.y + 4 - a.y
@@ -187,7 +189,7 @@ export default class Battle {
   wound({ i, n, ab }) {
     const { ui } = this, a = this.actors[i]
     if (ab) ui.pop(a.x - 14, a.y - 82, 'shield', '-' + ab, C.mist)
-    if (!n) { guard(); return } hit(n >= 6); this.shake(n >= 6); ui.pop(a.x + 8, a.y - 66, 'heart', '-' + n, C.red); this.spark(a.x, a.y - 34)
+    if (!n) { guard(); return } hit(n >= 6); this.cut(this.G.P(i).id, 'hit', 700); this.shake(n >= 6); ui.pop(a.x + 8, a.y - 66, 'heart', '-' + n, C.red); this.spark(a.x, a.y - 34)
     a.flash = true; a.sprite.setTint(0xff8f86); ui.wait(180).then(() => { a.flash = false })
   }
 
@@ -204,7 +206,7 @@ export default class Battle {
   async lost() { return this.ui.view === this && (await this.ui.go('field', { back: { ret: 'lost' } })) }
   async flee() {
     const { ui, G } = this; if (ui.busy) return; const c = G.escapeCost()
-    const k = await ui.ask({ title: '도망칠까요?', side: true, buttons: [{ label: '도망', icon: 'boot' }, { label: '싸운다', icon: 'sword' }], art: (add, x, y) => { add(icon(ui, 'coin', x - 66, y + 4), text(ui, x - 47, y + 6, '-' + c.coins, { f: 'g14b', color: C.red }), icon(ui, 'heart', x + 6, y + 4), text(ui, x + 25, y + 6, '-' + c.hp, { f: 'g14b', color: C.red }), face(ui, G.P(0).id, x + 50, y - 4, 24, 28)); return 32 } })
+    const k = await ui.ask({ title: '도망칠까요?', side: true, buttons: [{ label: '도망', icon: 'boot' }, { label: '싸운다', icon: 'sword' }], art: (add, x, y) => { add(icon(ui, 'coin', x - 66, y + 4), text(ui, x - 47, y + 6, '-' + c.coins, { f: 'g14b', color: C.red }), icon(ui, 'heart', x + 6, y + 4), text(ui, x + 25, y + 6, '-' + c.hp, { f: 'g14b', color: C.red }), icon(ui, 'team', x + 50, y + 4)); return 32 } })
     if (k) return
     ui.busy = true; G.escape(); noise({ f: 1500, len: 0.2, vol: 0.2 }); return ui.go('field', { back: { fled: true } })
   }
@@ -221,7 +223,7 @@ export default class Battle {
     if (live) { this.tell(back); this.foeBar(back) }
     if (b.block > 0) { const x = 6, y = this.floor + 8; back(nine(ui, 'panel', 0, x, y, 54, 28), icon(ui, 'shield', x + 6, y + 6), text(ui, x + 25, y + 8, String(b.block), { f: 'g14b', color: C.teal })) }
     const cur = typeof this.cur === 'number' ? this.cur : null, it = live ? G.intent() : null
-    if (cur != null) { const a = this.actors[cur]; back(icon(ui, 'target', 0, 0).setVisible(false), this.arrow(a.x, a.y - 74)) }
+    if (cur != null) { const a = this.actors[cur]; back(pointer(ui).setPosition(a.x, a.y - 74)) }
     const pick = this.phase === 'pick', roll = this.phase === 'roll' && !ui.busy
     if (!pick) back(nine(ui, 'panel', 0, 0, dy + 64, w, DOCK_H - 64))
     if (pick) this.choices(back, front, dy)
@@ -229,12 +231,11 @@ export default class Battle {
     drawCards(ui, { picked: cur, aim: it && !it.any ? it.targets : [] })
     if (!pick) {
       drawItems(ui, dy - 6, { off: ui.busy, roll, potion: () => this.potion() })
-      ui.button(front, w - 40, dy - 6, 36, 34, '', { icon: 'boot', off: !roll, id: 'flee', name: '도망치기', tap: () => this.flee() })
-      ui.button(front, w - 40, dy - 44, 36, 34, '', { icon: 'right', off: !roll, id: 'pass', name: '차례 넘기기', tap: () => this.pass() })
+      ui.button(front, w - 62, dy - 46, 58, 34, '도망', { icon: 'boot', off: !roll, id: 'flee', name: '도망치기', f: 'g11', tap: () => this.flee() })
+      ui.button(front, w - 124, dy - 46, 58, 34, '넘김', { icon: 'right', off: !roll, id: 'pass', name: '차례 넘기기', f: 'g11', tap: () => this.pass() })
       if (cur != null) this.chain(back, cur, dy)
     }
   }
-  arrow(x, y) { const g = this.ui.add.graphics(); [[0, 11], [1, 9], [2, 7], [3, 5], [4, 3], [5, 1]].forEach(([j, k]) => g.fillStyle(C.ink).fillRect(x - (k >> 1) - 1, y + j, k + 2, 2)); [[0, 11], [1, 9], [2, 7], [3, 5], [4, 3], [5, 1]].forEach(([j, k]) => g.fillStyle(C.gold).fillRect(x - (k >> 1), y + j, k, 1)); return g }
   // 위: 앞으로의 차례. 맨 왼쪽이 지금
   strip(add, w) {
     const { ui, G, b } = this, live = !b.over && G.run.battle, list = live ? G.forecast(7) : [], it = live ? G.intent() : null
@@ -256,10 +257,10 @@ export default class Battle {
     const pw = 58 + (n ? nw + 6 : 0) + (heads.length && !all ? 34 : all || it.any ? 22 : 0), y = Math.max(TOP + 2, foe.y - foe.height - 60), x = Math.max(4, Math.min(screen.w - pw - 4, foe.x - (pw >> 1)))
     add(nine(ui, 'panel', 0, x, y, pw, 52), big(ui, TELL[it.t], x + 28, y + 26))
     if (n) add(text(ui, x + 54, y + 19, n, { f: 'g14b', color: it.t === 'guard' || it.t === 'heal' ? C.teal : C.red }))
-    if (all) add(icon(ui, 'burst', x + pw - 24, y + 17)); else if (it.any) add(icon(ui, 'turn', x + pw - 24, y + 17)); else if (heads.length) add(face(ui, G.P(heads[0]).id, x + pw - 38, y + 10, 32, 32))
+    if (all) add(icon(ui, 'team', x + pw - 24, y + 17)); else if (it.any) add(icon(ui, 'dice', x + pw - 24, y + 17)); else if (heads.length) add(face(ui, G.P(heads[0]).id, x + pw - 38, y + 10, 32, 32))
   }
   foeBar(add) {
-    const { ui, b, foe } = this, w = this.boss ? 130 : 104, x = Math.min(screen.w - w - 6, foe.x - (w >> 1)), y = foe.y + 10
+    const { ui, b, foe } = this, w = this.boss ? 130 : 104, x = Math.min(screen.w - w - 6, foe.x - (w >> 1)), y = foe.y + 10 + foe.low
     add(nine(ui, 'panel', 0, x - 4, y - 3, w + 8, 30), icon(ui, 'heart', x, y + 4), bar(ui, 1, x + 18, y + 8, w - 20, b.hp / b.max), text(ui, x + 18, y + 6, `${b.hp}/${b.max}`, { f: 'g9', color: C.white, align: 0.5, w: w - 20 }))
     if (b.shield) add(nine(ui, 'panel', 0, x - 4, y + 25, 50, 26), icon(ui, 'shield', x + 2, y + 30), text(ui, x + 21, y + 32, String(b.shield), { f: 'g14b', color: C.mist }))
   }
@@ -277,6 +278,7 @@ export default class Battle {
     if (G.meta.items.knife) {
       ui.button(front, cx - 70, ty + 4, 40, 36, '-1', { icon: 'knife', off: r.v < 2, id: 'less', name: '조각칼로 1 낮추기', tap: () => this.carve(-1), f: 'g9' }); ui.button(front, cx + (r.v > 6 ? 50 : 30), ty + 4, 40, 36, '+1', { icon: 'knife', off: r.v > 6, id: 'more', name: '조각칼로 1 올리기', tap: () => this.carve(1), f: 'g9' })
     }
+    if (G.meta.items.knife) front(text(ui, cx - 70, ty - 8, '×' + G.meta.items.knife, { f: 'g9' }))
     list.forEach((a, k) => {
       const x = x0 + k * (cw + gap), on = a.ok, art = a.type === 'mana' ? SPELL_ART[id] || 'focus' : a.type, name = a.type === 'mana' ? NAME.mana[id] || '집중' : NAME[a.type], im = big(ui, art, x + (cw >> 1), cy + 30)
       const img = nine(ui, 'panel', on ? (a.special || a.type === 'mana' ? 3 : 2) : 0, x, cy, cw, ch); back(img, im); if (!on) im.setTint(0x4c5a78)

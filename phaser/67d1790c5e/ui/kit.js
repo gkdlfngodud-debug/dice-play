@@ -86,6 +86,8 @@ export function mini(scene, g, x, y, v, { on = true, hit = false, w = 13, h = 14
   if (on) g.fillStyle(hit ? C.amber : 0xd8b98a).fillRect(x + 1, y + h - 3, w - 2, 2)
   return text(scene, x, y + ((h - (f === 'g9' ? 10 : 12)) >> 1), String(v), { f, color: on ? C.ink : 0x5a769c, shadow: null, align: 0.5, w: w + 1 })
 }
+// 고른 것 위에 뜨는 금색 세모. 꼭짓점이 (0, 7)
+export function pointer(scene) { const g = scene.add.graphics(); for (const [d, c] of [[1, C.ink], [0, C.gold]]) for (let k = 0; k < 6; k++) g.fillStyle(c).fillRect(k - 5 - d, k, 11 - k * 2 + d * 2, 1 + d); return g }
 export function bar(scene, index, x, y, w, ratio) {
   const out = [nine(scene, 'bar', 0, x, y, w, 8)], fill = Math.round(w * Math.max(0, Math.min(1, ratio)))
   if (fill > 0) out.push(nine(scene, 'bar', index, x, y, w, 8).setCrop(0, 0, fill, 8))

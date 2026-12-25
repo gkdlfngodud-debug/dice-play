@@ -13,7 +13,7 @@ const MENU = [['map', '지도', 'map'], ['team', '동료', 'team'], ['shop', '�
 const SKILL_ART = { '용사의 일격': 'hero', 강타: 'smash', 숨기: 'hide', 불꽃: 'fire', 회복: 'heal', '두 번 베기': 'double', 도발: 'taunt', 노래: 'song', 훔치기: 'steal', 별점: 'refill' }
 const SPELL_ART = { hero: 'starblade', dan: 'oath', momo: 'starfall' }
 const EFFECT = { weight: ['turn', '느리게'], knife: ['dice', '±1'], potion: ['heart', '+6'] }
-const GEAR_ART = [null, ['ring', 'sword', '+1'], ['bracelet', 'shield', '+1'], ['feather', 'target', '+1']], ARMOR_ART = [['tunic', null, ''], ['quilt', 'heart', '+3'], ['cape', 'mana', '+2']]
+const GEAR_ART = [null, ['ring', 'sword', '+1'], ['bracelet', 'shield', '+1'], ['feather', 'touch', '+1']], ARMOR_ART = [['tunic', null, '기본'], ['quilt', 'heart', '+3'], ['cape', 'mana', '+2']]
 
 export default class Camp {
   constructor(ui) { this.ui = ui }
@@ -80,9 +80,9 @@ export default class Camp {
     const bg = ui.add.container(0, 0); body.add(bg); let y = y0 + 12
     this.demo = ui.add.sprite(x + 10, y - 4, id, 0).setOrigin(0); put(ui.add.image(x + 20, y + 51, 'shadow').setOrigin(0), this.demo)
     put(text(ui, x + 82, y + 2, H.name, { f: 'g14b', color: C.gold }), text(ui, x + 88 + measure(ui, 'g14b', H.name), y + 5, `Lv.${st.lv + 1}  ${H.job}`, { f: 'g9', color: C.mist }))
-    const chips = [['heart', st.hp], ['mana', st.mp], ['sword', st.atk], ['shield', st.def], ['target', st.skill], ['boot', SPEED[id]]], cw = Math.floor((pw - 92) / 3)
+    const chips = [['heart', st.hp], ['mana', st.mp], ['sword', st.atk], ['shield', st.def], ['touch', st.skill], ['boot', SPEED[id]]], cw = Math.floor((pw - 92) / 3)
     chips.forEach(([ic, n], k) => put(icon(ui, ic, x + 82 + (k % 3) * cw, y + 22 + Math.floor(k / 3) * 19), text(ui, x + 101 + (k % 3) * cw, y + 24 + Math.floor(k / 3) * 19, String(n), { f: 'g11b' }))); y += 66
-    const g = ui.add.graphics(); put(g); H.faces.slice().sort((a, b) => a - b).forEach((v, k) => put(mini(ui, g, x + 14 + k * 24, y, v, { hit: H.sp.includes(v), w: 22, h: 24, f: 'g11b' }))); const c = CHAIN[id], cy = y + 4
+    const g = ui.add.graphics(); put(g); H.faces.slice().sort((a, b) => a - b).forEach((v, k) => put(mini(ui, g, x + 14 + k * 24, y, v, { hit: H.sp.includes(v), w: 22, h: 24, f: 'g11b' }))); const c = CHAIN[id], cy = y + 10; put(text(ui, x + 174, y - 2, '다음 동료에게', { f: 'g9', color: C.mist }))
     put(icon(ui, 'link', x + 172, cy)); const ce = c.dmg && c.block ? [['sword', '+2'], ['shield', '+2']] : c.dmg ? [['sword', '+' + c.dmg]] : c.block ? [['shield', '+' + c.block]] : c.mp ? [['mana', '+' + c.mp]] : c.hp ? [['heart', '+' + c.hp]] : c.refund ? [['bag', '+1']] : c.die ? [['dice', '+1']] : [['turn', '느리게']]
     ce.forEach(([ic, s], k) => put(icon(ui, ic, x + 194 + k * 38, cy), text(ui, x + 212 + k * 38, cy + 3, s, { f: 'g9', color: C.teal }))); y += 32
     // 특기와 마나 스킬: 큰 그림 + 필요한 눈(마나) + 그림 식
@@ -93,11 +93,13 @@ export default class Camp {
     }
     for (const [when, name] of H.skills) row(SKILL_ART[name], when === '짝수' ? [2, 4] : when.split('·').map(Number), name, SKILL[name](st, id))
     const sp = spell(id); row(SPELL_ART[id] || 'focus', sp[1], sp[0], spellOf(id)(st))
-    put(nine(ui, 'panel', 0, x + 8, y, pw - 16, 32), icon(ui, 'star', x + 16, y + 8)); recipe(ui, put, x + 44, y + 8, TRAIT[id], C.teal); y += 38
+    put(nine(ui, 'panel', 0, x + 8, y, pw - 16, 32), icon(ui, 'star', x + 16, y + 8)); const tx = recipe(ui, put, x + 44, y + 8, TRAIT[id][0], C.teal); put(text(ui, tx + 6, y + 13, TRAIT[id][1], { f: 'g9', color: C.mist })); y += 38
     // 장비: 고른 것은 금색
-    const gear = (kind, list, on) => { const gw = Math.min(92, Math.floor((pw - 24) / 3)); list.forEach(([k, a], j) => { const gx2 = x + 8 + j * (gw + 4), sel = on === k, im = big(ui, a[0], gx2 + 28, y + 28); put(nine(ui, 'panel', sel ? 3 : 2, gx2, y, gw, 56), im); if (a[1]) put(icon(ui, a[1], gx2 + gw - 34, y + 12), text(ui, gx2 + gw - 32, y + 32, a[2], { f: 'g11b', color: C.teal })); if (y > top - 20 && y < h - NAV - 60) ui.area(gx2, y, gw, 56, () => { tick(); wear(meta, kind, id, k); ui.keep(); ui.refresh() }, { id: `${kind}${k}`, name: a[0] }) }); y += 60 }
+    const gear = (kind, list, on) => { const gw = Math.min(92, Math.floor((pw - 24) / 3)); list.forEach(([k, a], j) => { const gx2 = x + 8 + j * (gw + 4), sel = on === k, im = big(ui, a[0], gx2 + 28, y + 28); put(nine(ui, 'panel', sel ? 3 : 2, gx2, y, gw, 56), im); if (a[1]) put(icon(ui, a[1], gx2 + gw - 34, y + 12), text(ui, gx2 + gw - 32, y + 32, a[2], { f: 'g11b', color: C.teal })); else put(text(ui, gx2 + 52, y + 24, a[2], { f: 'g9', color: C.mist })); const a0 = Math.max(y, top + 4), a1 = Math.min(y + 56, h - NAV - 52); if (a1 - a0 >= 28) ui.area(gx2, a0, gw, a1 - a0, () => { tick(); wear(meta, kind, id, k); ui.keep(); ui.refresh() }, { id: `${kind}${k}`, name: a[0] }) }); y += 60 }
     if (meta.recruits.includes(id)) { const gs = [[1, GEAR_ART[1]], [2, GEAR_ART[2]]]; if (meta.gear[id] === 3) gs.push([3, GEAR_ART[3]]); gear('gear', gs, meta.gear[id] || 0); gear('armor', ARMOR_ART.map((a, k) => [k, a]), meta.armor[id] || 0) }
     y += 52; bg.add(nine(ui, 'panel', 1, x, y0, pw, Math.max(y - y0, h - NAV - y0 + 8))); this.over = Math.max(0, y + this.scroll - (h - NAV))
+    // 아래 단추 뒤로 글이 비치지 않게 받침을 깐다
+    const base = ui.add.graphics(); base.fillStyle(C.navy).fillRect(x + 3, h - NAV - 50, pw - 6, 50).fillStyle(C.line).fillRect(x + 3, h - NAV - 51, pw - 6, 1); back(base); this.more(back, h - NAV - 62)
     // 위: 아홉 동료
     back(nine(ui, 'panel', 0, 0, TOP, w, top - TOP + 2))
     ids.forEach((k, j) => {
@@ -107,7 +109,9 @@ export default class Camp {
     const inn = meta.party.includes(id), full = !inn && meta.party.length > 2, last = inn && meta.party.length < 2
     ui.button(front, x + 8, h - NAV - 46, pw - 16, 40, inn ? '쉬게 하기' : full ? '세 명까지예요' : '함께 가기', { icon: inn ? 'left' : 'flag', primary: !inn, off: full || last, id: 'party', tap: () => { tick(); toggleParty(meta, id); ui.keep(); ui.refresh() } })
   }
-  dragStart(p) { if (this.tab !== 'team' && this.tab !== 'book') return; this.from = this.scroll; return true }
+  // 아래에 더 있으면 작은 화살표
+  more(back, y) { if ((this.over || 0) <= this.scroll + 4) return; const g = this.ui.add.graphics(), x = screen.w >> 1; for (const [d, c] of [[1, C.ink], [0, C.gold]]) for (let k = 0; k < 5 + d; k++) g.fillStyle(c).fillRect(x - 5 - d + k, y - d + k, (5 + d - k) * 2, d ? 3 : 1); back(g) }
+  dragStart(p) { if ((this.tab !== 'team' && this.tab !== 'book') || p.y < TOP || p.y > screen.h - NAV) return; this.from = this.scroll; return true }
   dragMove(dx, dy) { const v = Math.max(0, Math.min(this.over || 0, this.from - dy)); if (Math.abs(v - this.scroll) >= 2) { this.scroll = Math.round(v); this.ui.refresh() } }
   wheel(d) { this.from = this.scroll; if (this.tab === 'team' || this.tab === 'book') this.dragMove(0, -d) }
 
@@ -134,6 +138,6 @@ export default class Camp {
       box.add(text(ui, x, y + 84, on ? SCENES[id].title : '???', { f: 'g9', color: on ? C.cream : C.mist, align: 0.5, w: cw }))
       if (on && y > TOP - 40 && y < h - NAV - 40) ui.area(x, y, cw, ch, () => { tick(); ui.go('story', { id, next: () => ui.go('camp', { tab: 'book' }) }) }, { id: 'scene-' + id, name: SCENES[id].title })
     })
-    this.over = Math.max(0, TOP + 6 + Math.ceil(ids.length / cols) * (ch + 4) - (h - NAV))
+    this.over = Math.max(0, TOP + 6 + Math.ceil(ids.length / cols) * (ch + 4) - (h - NAV)); this.more(back, h - NAV - 12)
   }
 }

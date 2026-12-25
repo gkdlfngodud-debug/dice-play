@@ -4,7 +4,7 @@ import { isOpen, nextStage, joinOf } from '../core/meta.js'
 import { MAPS } from '../core/maps.js'
 import { CLUES } from '../core/story.js'
 import { screen } from '../ui/screen.js'
-import { C, nine, icon, big, text, measure, face } from '../ui/kit.js'
+import { C, nine, icon, big, text, measure, face, pointer } from '../ui/kit.js'
 import { iHash } from '../scenes/board.js'
 import { tick, music } from '../sound.js'
 
@@ -54,8 +54,8 @@ export default class World {
       const tw = measure(ui, 'g9', id) + 10, py = y + (s.boss ? 22 : 16), tag = ui.add.graphics(); tag.fillStyle(C.ink).fillRect(x - (tw >> 1), py, tw, 14).fillStyle(on ? C.navy : C.deep).fillRect(x - (tw >> 1) + 1, py + 1, tw - 2, 12); kids.push(tag, text(ui, x - (tw >> 1), py + 2, id, { f: 'g9', color: on ? C.cream : C.mist, align: 0.5, w: tw }))
       map.add(kids); return { id, x, y, r: s.boss ? 32 : 26 }
     })
-    const [hx, hy] = this.xy(this.at); this.hero = ui.add.sprite(hx - 60, hy - 46, ui.meta.party[0], 0).setOrigin(0); map.add([ui.add.image(hx - 50, hy + 7, 'shadow').setOrigin(0), this.hero])
-    this.arrow = icon(ui, 'target', 0, 0); map.add(this.arrow)
+    let [hx, hy] = this.xy(this.at); if (STAGES[this.at].boss) hx -= 10; this.hero = ui.add.sprite(hx - 60, hy - 46, ui.meta.party[0], 0).setOrigin(0); map.add([ui.add.image(hx - 50, hy + 7, 'shadow').setOrigin(0), this.hero])
+    this.arrow = pointer(ui); map.add(this.arrow)
   }
   // 동그란 받침 세 가지: 잠김, 열림, 깬 곳
   disc() {
@@ -67,7 +67,7 @@ export default class World {
   }
   update(time, delta) {
     if (!this.map) return; this.clock += delta; this.hero.setFrame(Math.floor(this.clock / 260) % 4)
-    const id = this.pick || nextStage(this.ui.meta); this.arrow.setVisible(!!id); if (id) { const n = this.nodes.find(n => n.id === id); this.arrow.setPosition(n.x - 8, n.y - n.r - 18 - Math.floor(this.clock / 300) % 2 * 2) }
+    const id = this.pick || nextStage(this.ui.meta); this.arrow.setVisible(!!id); if (id) { const n = this.nodes.find(n => n.id === id); this.arrow.setPosition(n.x, n.y - n.r - 10 - Math.floor(this.clock / 300) % 2 * 2) }
   }
 
   draw() {

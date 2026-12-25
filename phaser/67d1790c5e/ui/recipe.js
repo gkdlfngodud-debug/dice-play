@@ -21,10 +21,10 @@ export const SPELL = {
   momo: () => [['heart', '+4', 'team']],
 }
 export const spellOf = id => SPELL[id] || (s => [['sword', 'dice', plus(s.atk + 2)]])
-// 늘 켜져 있는 힘과 걷는 법
+// 늘 켜져 있는 힘과 걷는 법: [식, 언제]
 export const TRAIT = {
-  hero: ['team', 'close', 'right', 'sword', '+2'], dan: ['flag', 'right', 'shield', '3'], whi: ['eye', '+1', '|', 'gap', '=', 'boot', 'boot'], momo: ['spring', 'right', 'heart', '+3'],
-  doto: ['bush', 'hill', '=', 'boot'], lulu: ['lava', 'boot', 'ok'], sol: ['door', 'right', 'heart', '+3'], kong: ['coin', '×2'], star: ['turn', '느리게'],
+  hero: [['team', 'close', 'right', 'sword', '+2'], '혼자일 때'], dan: [['flag', 'right', 'shield', '3'], '전투 시작'], whi: [['eye', '+1', '|', 'gap', '=', 'boot', 'boot'], '시야 · 절벽'], momo: [['spring', 'right', 'heart', '+3'], '샘에서 모두'],
+  doto: [['bush', 'hill', '=', 'boot'], '덤불 · 오르막'], lulu: [['lava', 'boot', 'ok'], '용암도 거뜬'], sol: [['door', 'right', 'heart', '+3'], '다음 층에서 모두'], kong: [['coin', '×2'], '줍는 동전'], star: [['turn', '느리게'], '모두의 게이지'],
 }
 export function recipe(ui, add, x, y, list, color = C.cream) {
   for (const t of list) {

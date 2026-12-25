@@ -21,9 +21,10 @@ export default class Field {
   // ---------- 들어오기 ----------
   // stage: 새로 시작, resume: 저장한 판, back: 전투에서 돌아옴
   enter({ stage, mode, resume, back }) {
+    const { ui } = this
     this.board.inset = { top: 40, bottom: DOCK_H - 12 }; this.check = null; this.rolled = null; this.note = null; this.after = back || null
     if (stage) this.G.start(stage, mode)
-    this.board.begin(!back)
+    this.board.begin(!back); ui.loadCuts()
     music('field')
   }
   async ready({ stage, back, again }) {
@@ -45,8 +46,8 @@ export default class Field {
     if (join) await this.welcome(join)
   }
   async welcome(id) {
-    const h = HEROES[id]; fanfare()
-    await this.ui.ask({ tag: '새 동료', title: h.name, buttons: [{ label: '함께 가자', icon: 'heart' }], art: (add, x, y) => { add(this.ui.add.sprite(x - 32, y, id, 0).setOrigin(0)); this.faces(add, id, x, y + 68); return 88 }, lines: [h.job] })
+    const h = HEROES[id]; await Promise.race([this.ui.loadCuts([id]), this.ui.wait(1500)]); fanfare()
+    await this.ui.ask({ tag: '새 동료', title: h.name, buttons: [{ label: '함께 가자', icon: 'heart' }], art: (add, x, y) => { const k = screen.h > 600 ? this.ui.cutArt(add, id, 'attack', x, y) : 0; if (!k) add(this.ui.add.sprite(x - 32, y, id, 0).setOrigin(0)); this.faces(add, id, x, y + (k || 60) + 8); return (k || 60) + 28 }, lines: [h.job] })
   }
   faces(add, id, x, y) { const f = HEROES[id].faces.slice().sort(), g = this.ui.add.graphics(); add(g); f.forEach((v, k) => add(mini(this.ui, g, x - 51 + k * 17, y, v, { hit: HEROES[id].sp.includes(v), w: 16, h: 18, f: 'g11b' }))) }
 
@@ -129,7 +130,7 @@ export default class Field {
     if (b.ret === 'lost') return this.wiped()
     if (G.meta && G.run.stage === '0-1') markTip(G, 'battle')
     if (b.ret === 'boss') return this.clear()
-    if (b.ret === 'tile') { const e = G.stepInto(G.run.pos); this.board.redraw(); if (e.got) await this.pickup(e.got, G.run.pos); return this.arrive() }
+    if (b.ret === 'tile') { const e = G.stepInto(G.run.pos); this.board.redraw(); if (e.kind === 'boss') return this.ui.go('battle', { kind: ZONES[STAGES[G.run.stage].k].boss, eid: null, ret: 'boss' }); if (e.kind === 'exit') return this.exit(); if (e.got) await this.pickup(e.got, G.run.pos); return this.arrive() }
     if (b.ret === 'phase') return this.enemies()
     G.endTurn(); return this.settle()
   }
@@ -151,19 +152,21 @@ export default class Field {
   // ---------- 원정 끝 ----------
   async clear() {
     const { G, ui } = this, r = G.run, id = r.stage, story = r.mode === 'story', out = clearStage(G); r.over = true
-    ui.keep(); fanfare(); music(null)
-    await ui.ask({ tag: `${id} ${STAGES[id].name}`, title: '길을 찾았어요!', lines: story && CLUES[id] ? [CLUES[id][4]] : [], buttons: [{ label: '지도로', icon: 'flag' }], art: (add, x, y) => this.spoils(add, x, y, out) })
     const list = story || out.first ? pendingScenes(G.meta, id) : []
     if (id === '1-1' && story && !G.meta.told.pledge) list.unshift('pledge')
-    G.run = null; G.mode = 'idle'; ui.keep()
+    this.later(list, id); fanfare(); music(null)
+    await ui.ask({ tag: `${id} ${STAGES[id].name}`, title: '길을 찾았어요!', lines: story && CLUES[id] ? [CLUES[id][4]] : [], buttons: [{ label: '지도로', icon: 'flag' }], art: (add, x, y) => { const k = screen.h > 640 ? ui.cutArt(add, r.party[0].id, 'loot', x, y) : 0; return k + (k && 8) + this.spoils(add, x, y + k + (k && 8), out) } })
+    G.run = null; G.mode = 'idle'
     return this.tell(list, id)
   }
+  // 아직 못 본 이야기를 적어 둔다. 보다가 닫아도 다음에 이어서 나온다
+  later(list, from) { const m = this.G.meta; if (list.length) m.queue = { list: list.slice(), from }; else delete m.queue; this.ui.keep() }
   // 밀린 이야기를 차례로 보고 지도로 간다
   async tell(list, from) {
     const { ui, G } = this, id = list.shift()
     if (!id) return ui.go('world', { from })
     return ui.go('story', { id, next: async () => {
-      G.meta.told[id] = 1; const join = id === 'pledge' ? 'dan' : id.endsWith('Join') ? id.slice(0, -4) : null, fresh = join && G.recruit(join); ui.keep()
+      G.meta.told[id] = 1; const join = id === 'pledge' ? 'dan' : id.endsWith('Join') ? id.slice(0, -4) : null, fresh = join && G.recruit(join); this.later(list, from)
       if (fresh) await this.welcome(join)
       return this.tell(list, from)
     } })
@@ -184,7 +187,7 @@ export default class Field {
 
   // ---------- 칸에서 생기는 일 ----------
   obj(add, x, y, frame) { add(this.ui.add.image(x - 32, y - 6, 'object', frame).setOrigin(0)); return 56 }
-  gift(item) { chime(); return this.ui.ask({ title: ITEMS[item].name, art: (add, x, y) => { add(big(this.ui, GIFT[item], x, y + 30), text(this.ui, x + 26, y + 38, '+1', { f: 'g14b', color: C.gold })); return 62 }, buttons: [{ label: '좋아요', icon: 'ok' }] }) }
+  gift(item) { const { ui, G } = this; chime(); return ui.ask({ title: ITEMS[item].name, art: (add, x, y) => { const h = screen.h > 560 ? ui.cutArt(add, G.P(G.run.lead).id, 'loot', x, y) : 0; y += h; add(big(this.ui, GIFT[item], x, y + 30), text(this.ui, x + 26, y + 38, '+1', { f: 'g14b', color: C.gold })); return h + 62 }, buttons: [{ label: '좋아요', icon: 'ok' }] }) }
   async happen(e) {
     const { G, ui } = this, foe = G.wildFoe
     if (e.type === 'chest') { await ui.ask({ title: '보물 상자', art: (add, x, y) => this.obj(add, x, y, 0), buttons: [{ label: '열기', icon: 'touch' }] }); return this.gift(e.item) }
@@ -195,25 +198,29 @@ export default class Field {
     if (e.type === 'nest') return ui.ask({ title: '빈 둥지', art: (add, x, y) => { this.obj(add, x, y, 5); const k = ZONES[STAGES[G.run.stage].k].foes; add(icon(ui, 'turn', x - 46, y + 60), text(ui, x - 28, y + 62, '3', { f: 'g14b' }), icon(ui, 'right', x - 14, y + 60), face(ui, k[0], x + 8, y + 52)); return 90 }, buttons: [{ label: '조심조심', icon: 'ok' }] })
     if (e.type === 'quiet') { ui.pop(...this.board.over(G.run.pos), 'ok', '조용하다', C.mist); return ui.wait(400) }
     if (e.type === 'trap') {
-      const { win, i } = await this.test({ title: '가시 함정!', check: e.check, art: (add, x, y) => this.obj(add, x, y, 1), lose: (add, x, y) => this.sign(add, x, y, 'heart', '-3', C.red) }, (i, v) => G.trapResult(i, v))
+      const { win, i } = await this.test({ title: '가시 함정!', check: e.check, art: (add, x, y) => this.obj(add, x, y, 1), gain: ['ok', '무사히'], lose: ['heart', '-3'] }, (i, v) => G.trapResult(i, v))
       return this.outcome(win, win ? null : ['heart', '-3', C.red], i)
     }
     return this.event(e)
   }
   sign(add, x, y, ic, s, color) { const w = measure(this.ui, 'g11b', s) + 19; add(icon(this.ui, ic, x - (w >> 1), y), text(this.ui, x - (w >> 1) + 19, y + 2, s, { f: 'g11b', color })); return w }
   async outcome(win, loss, i) {
-    const { ui, board, G } = this; if (win) chime(); else { bad(); board.shake() }
+    const { ui, board, G } = this; if (win) chime(); else { bad(); board.shake(); if (loss && i != null) ui.cut(G.P(i).id, 'hit', { y: 84, hold: 700 }) }
     ui.refresh(); ui.pop(...board.over(G.run.pos), win ? 'ok' : loss ? loss[0] : 'close', win ? '성공!' : loss ? loss[1] : '실패…', win ? C.teal : C.red); await ui.wait(700)
   }
   // 판정: 누가 굴릴지 고르고, 게이지로 굴린다. 성공하는 눈은 금색으로 보인다
   async test(d, judge) {
     const { G, ui, board } = this, al = G.aliveList(), good = i => HEROES[G.P(i).id].faces.slice().sort((a, b) => a - b).filter((v, k, a) => a.indexOf(v) === k && G.passes(d.check, v, i))
-    const pick = await ui.ask({ title: d.title, lines: d.lines || [], w: 312, art: d.art, buttons: al.map(i => ({ label: G.stat(G.P(i).id).name, h: 44, draw: (add, x, y, w) => this.chance(add, x, y, w, i, d.check) })) })
+    const pick = await ui.ask({ title: d.title, lines: d.lines || [], w: 312, art: (add, x, y) => { const h = d.art ? d.art(add, x, y) : 0; this.legend(add, x, y + h, d); return h + 26 }, buttons: al.map(i => ({ label: G.stat(G.P(i).id).name, h: 44, draw: (add, x, y, w) => this.chance(add, x, y, w, i, d.check) })) })
     const i = al[pick], v = await new Promise(done => { this.check = { i, good: good(i), done, d }; ui.busy = false; ui.refresh() })
     ui.busy = true
     let n = v; const save = !G.passes(d.check, v, i) && G.meta.items.knife > 0 && [1, -1].find(k => v + k > 0 && G.passes(d.check, v + k, i))
     if (save && await ui.ask({ title: '조각칼을 쓸까요?', art: (add, x, y) => { const g = ui.add.graphics(); add(g, mini(ui, g, x - 42, y + 4, v, { w: 22, h: 24, f: 'g11b' }), icon(ui, 'knife', x - 14, y + 8), icon(ui, 'right', x + 2, y + 8), mini(ui, g, x + 24, y + 4, v + save, { hit: true, w: 22, h: 24, f: 'g11b' })); return 34 }, buttons: [{ label: '다듬기', icon: 'knife' }, '그대로'] }) === 0) { G.roll = { v }; G.carve(save); n = v + save }
     const out = judge(i, n); return { ...out, i }
+  }
+  legend(add, x, y, { gain, lose }) {
+    const { ui } = this, g = ui.add.graphics(); add(g)
+    for (const [cx, hit, [ic, s], c] of [[x - 104, true, gain, C.teal], [x + 14, false, lose, C.red]]) add(mini(ui, g, cx, y + 2, hit ? '○' : '×', { hit, w: 18, h: 18, f: 'g11b' }), icon(ui, 'right', cx + 21, y + 2), icon(ui, ic, cx + 41, y + 2), text(ui, cx + 60, y + 5, s, { f: 'g11b', color: c }))
   }
   async event(e) {
     const { G, ui } = this, zone = ZONES[STAGES[G.run.stage].k], head = { title: e.title, lines: [e.text], w: 312 }
@@ -238,7 +245,7 @@ export default class Field {
     const art = { fairy: (add, x, y) => { add(ui.add.image(x - 24, y, 'die', 1).setOrigin(0), ui.add.image(x + 18, y, 'sparkle', 1).setOrigin(0), ui.add.image(x - 34, y + 26, 'sparkle', 0).setOrigin(0)); return 52 },
       bridge: (add, x, y) => { for (let k = -1; k < 2; k++) add(ui.add.image(x - 32 + k * 64, y - 2, 'f-canyon', 18).setOrigin(0).setCrop(0, 8, 64, 48)); return 60 },
       sleep: (add, x, y) => { add(ui.add.image(x - 32, y - 2, zone.foes[0], 1).setOrigin(0), text(ui, x + 26, y + 4, 'z', { f: 'g11b' }), text(ui, x + 36, y - 6, 'Z', { f: 'g14b' })); return 62 } }[e.id]
-    const { win, item, fight, dmg, i } = await this.test({ ...head, check: e.check, art }, (i, v) => G.eventResult(e, i, v))
+    const { win, item, fight, dmg, i } = await this.test({ ...head, check: e.check, art, gain: e.reward === 'item' ? ['bag', '+1'] : [e.reward, '+1'], lose: e.dmg ? ['heart', '-' + e.dmg] : e.fight ? ['sword', '싸움'] : ['close', '없음'] }, (i, v) => G.eventResult(e, i, v))
     await this.outcome(win, dmg ? ['heart', '-' + dmg, C.red] : null, i)
     if (item) return this.gift(item)
     if (fight) return 'fight'
@@ -253,11 +260,11 @@ export default class Field {
     back(nine(ui, 'plate', 0, px, 7, pw, 24), text(ui, px, 13, title, { f: 'g11b', color: C.gold, align: 0.5, w: pw }))
     ui.button(back, w - 41, 3, 36, 32, '', { icon: 'gear', id: 'gear', name: '설정', tap: () => { if (!ui.busy) ui.settings() } })
     // 할 일: 별을 다 모으면 문이 열린다
-    const need = r.map.need, floors = G.floors(), qw = need * 17 + 45 + (floors > 1 ? 30 : 0), open = !G.locked()
+    const need = r.map.need, floors = G.floors(), qw = need * 17 + 45 + (floors > 1 ? 40 : 0), open = !G.locked()
     back(nine(ui, 'panel', 0, 4, 42, qw, 28))
     for (let k = 0; k < need; k++) back(icon(ui, k < r.stars ? 'star' : 'starOff', 10 + k * 17, 48))
     back(icon(ui, 'right', 10 + need * 17, 48), icon(ui, st.boss && G.lastFloor() ? 'skull' : 'door', 26 + need * 17, 48).setTint(open ? 0xffffff : 0x6c7f9c)); if (!open) back(icon(ui, 'lock', 34 + need * 17, 53))
-    if (floors > 1) back(text(ui, 48 + need * 17, 51, `${r.floor + 1}/${floors}`, { f: 'g9', color: C.mist }))
+    if (floors > 1) back(text(ui, 48 + need * 17, 51, `${r.floor + 1}/${floors}층`, { f: 'g9', color: C.mist }))
     ui.covers.push({ id: '별', x: 4, y: 42, w: qw, h: 28 })
     this.miniMap(back)
     // 아래
@@ -266,10 +273,11 @@ export default class Field {
     if (ms) this.drawSteps(front, back, dy, b, ms)
     else ui.placeDial(dy, { i, special: this.check ? this.check.good : HEROES[G.P(i).id].sp, off: !roll, roll: p => this.roll(p) })
     if (roll && G.meta.rolls < 12) front(icon(ui, 'touch', b.x + b.w + 2, dy + 92))
+    if (this.check) { const s = this.check.d.title, bw = measure(ui, 'g11b', s) + 40, bx = (w - bw) >> 1; back(nine(ui, 'panel', 3, bx, dy - 34, bw, 30), icon(ui, 'dice', bx + 9, dy - 27), text(ui, bx + 30, dy - 25, s, { f: 'g11b', color: C.gold })) } // 무엇을 판정하는지
     drawCards(ui, { picked: i, tap: roll && !this.check ? k => { if (k !== r.lead) { r.lead = k; tick(); this.board.dress(); ui.refresh() } } : null })
-    if (!ms) drawItems(ui, dy - 6, { off: ui.busy, roll, potion: () => this.potion() })
+    if (!ms) drawItems(ui, dy - 6, { off: ui.busy, roll, star: !this.check, potion: () => this.potion() })
     this.routeButtons()
-    if (this.board.manual && this.board.offCenter()) ui.button(front, w - 40, dy - 6, 36, 34, '', { icon: 'target', id: 'target', name: '용사에게 돌아가기', tap: () => { this.board.recenter(); ui.refresh() } })
+    if (this.board.manual && this.board.offCenter()) { ui.button(front, w - 48, dy - 50, 44, 40, '', { id: 'target', name: '용사에게 돌아가기', tap: () => { this.board.recenter(); ui.refresh() } }); front(face(ui, G.P(r.lead).id, w - 44, dy - 48, 36, 32)) }
   }
   // 굴린 뒤: 게이지 자리에 나온 눈과 남은 걸음을 보여 준다
   drawSteps(front, back, dy, b, ms) {
@@ -279,7 +287,7 @@ export default class Field {
     back(text(ui, x - 82, dy + 45, start ? '빛나는 칸을 눌러요' : ms.done ? '길 완성' : `${ms.left}걸음 남음`, { f: 'g11', align: 0.5, w: 164 }))
     if (knife) {
       ui.button(front, x - 122, dy + 22, 38, 42, '-1', { icon: null, off: mv.v < 2, id: 'less', name: '조각칼로 한 걸음 줄이기', tap: () => this.carve(-1) }); ui.button(front, x + 84, dy + 22, 38, 42, '+1', { off: mv.v > 6, id: 'more', name: '조각칼로 한 걸음 늘리기', tap: () => this.carve(1) })
-      front(icon(ui, 'knife', x - 111, dy + 8), icon(ui, 'knife', x + 95, dy + 8))
+      front(icon(ui, 'knife', x - 111, dy + 6), icon(ui, 'knife', x + 88, dy + 6), text(ui, x + 105, dy + 10, '×' + G.meta.items.knife, { f: 'g9' }))
     }
     const undo = mv.path.length > 0 && !ui.busy
     ui.button(front, b.x, b.y, b.w, 40, undo ? '되돌리기' : '굴리기', undo ? { icon: 'left', tap: () => this.undo(), id: 'undo' } : { off: true, f: 'g14b' })
@@ -288,7 +296,7 @@ export default class Field {
   chance(add, x, y, w, i, check) {
     const { ui, G } = this, g = ui.add.graphics(), f = G.faces(i), id = G.P(i).id
     add(face(ui, id, x + 8, y + 4, 36, 32), g, f.map((v, k) => mini(ui, g, x + 54 + k * 21, y + 9, v, { hit: G.passes(check, v, i), w: 20, h: 22, f: 'g11b' })))
-    if (G.skillOf(i)) add(icon(ui, 'target', x + w - 42, y + 11), text(ui, x + w - 24, y + 14, '+' + G.skillOf(i), { f: 'g11b', color: C.teal }))
+    if (G.skillOf(i)) add(icon(ui, 'touch', x + w - 42, y + 11), text(ui, x + w - 24, y + 14, '+' + G.skillOf(i), { f: 'g11b', color: C.teal }))
   }
   miniMap(add) {
     const { G, ui } = this, r = G.run, n = r.map.n, cs = Math.max(3, Math.min(6, Math.floor(56 / n))), size = n * cs, x = screen.w - size - 9, y = 47, g = ui.add.graphics()
@@ -346,7 +354,7 @@ export default class Field {
 const arrow = (ui, add, x, y) => add(icon(ui, 'right', x, y))
 const LESSON = {
   roll(ui, add, x, y) { add(nine(ui, 'button', 0, x - 92, y + 8, 74, 32), text(ui, x - 92, y + 16, '굴리기', { f: 'g11b', color: C.ink, shadow: null, align: 0.5, w: 74 }), icon(ui, 'touch', x - 34, y + 26)); arrow(ui, add, x - 12, y + 16); add(ui.add.image(x + 6, y, 'die', 2).setOrigin(0)); arrow(ui, add, x + 54, y + 16); for (let k = 0; k < 3; k++) add(icon(ui, 'boot', x + 72 + (k % 2) * 14, y + k * 14)); return 54 },
-  path(ui, add, x, y) { const g = ui.add.graphics(); add(ui.add.image(x - 96, y, 'marks', 2).setOrigin(0), ui.add.image(x - 32, y, 'marks', 0).setOrigin(0), ui.add.image(x + 32, y, 'marks', 1).setOrigin(0), g); for (let k = 0; k < 14; k++) g.fillStyle(C.ink).fillRect(x - 62 + k * 9, y + 30, 5, 5).fillStyle(C.gold).fillRect(x - 61 + k * 9, y + 31, 3, 3); add(icon(ui, 'touch', x + 4, y + 36)); return 66 },
+  path(ui, add, x, y) { const g = ui.add.graphics(); add(ui.add.image(x - 32, y, 'marks', 0).setOrigin(0), ui.add.image(x + 32, y, 'marks', 1).setOrigin(0), g, ui.add.image(x - 100, y - 2, 'hero', 4).setOrigin(0)); for (let k = 3; k < 14; k++) g.fillStyle(C.ink).fillRect(x - 62 + k * 9, y + 30, 5, 5).fillStyle(C.gold).fillRect(x - 61 + k * 9, y + 31, 3, 3); add(icon(ui, 'touch', x + 4, y + 36)); return 66 },
   bag(ui, add, x, y) { const g = ui.add.graphics(); add(g); [1, 2, 3, 4, 5, 6].forEach(v => add(mini(ui, g, x - 66 + (v - 1) * 22, y + 4, v, { on: v !== 3, hit: v > 4, w: 21, h: 24, f: 'g11b' }))); return 36 },
   bush(ui, add, x, y) { add(ui.add.image(x - 72, y - 4, 'f-meadow', 17).setOrigin(0), text(ui, x + 2, y + 22, '=', { f: 'g14b' }), icon(ui, 'boot', x + 20, y + 20), icon(ui, 'boot', x + 38, y + 20)); return 62 },
   star(ui, add, x, y) { add(ui.add.image(x - 84, y - 6, 'object', 4).setOrigin(0)); arrow(ui, add, x - 8, y + 20); add(ui.add.image(x + 16, y - 6, 'object', 8).setOrigin(0)); return 60 },

@@ -36,11 +36,13 @@ export default class Ui extends Phaser.Scene {
     this.listen(); this.start(saved.run)
   }
   async start(run) {
+    const q = this.meta.queue; if (q?.list.length) return this.views.field.tell(q.list.slice(), q.from) // 합류 이야기를 보다가 닫았던 사람
     if (run) { this.G.resume(run); return this.go('field', { resume: true }) }
-    if (!this.meta.told.opening && !Object.keys(this.meta.clr).length) return this.go('story', { id: 'opening', next: () => this.go('field', { stage: '0-1' }) })
+    if (!this.meta.told.opening && !Object.keys(this.meta.clr).length) return this.go('story', { id: 'opening', next: () => { this.meta.told.opening = 1; this.keep(); return this.go('field', { stage: '0-1' }) } })
     return this.go('camp')
   }
-  keep() { save(localStorage, this.meta, this.G.run && !this.G.run.battle && !this.G.run.over ? this.G.run : null) }
+  // 굴린 뒤 길을 고르는 중이나 전투 중에는 저장하지 않는다. 그때 닫으면 굴리기 전으로 돌아간다
+  keep() { const { run, mv } = this.G; if (run && !run.over && (run.battle || mv)) return; save(localStorage, this.meta, run && !run.over ? run : null) }
   fit() {
     const s = screen; this.cameras.main.setOrigin(0, 0).setZoom(s.S).setSize(s.devW, s.devH)
     for (const c of [this.stage, this.back, this.front, this.float, this.fx, this.top, this.shade]) c.setPosition(s.x, s.y)
@@ -52,11 +54,12 @@ export default class Ui extends Phaser.Scene {
 
   // ---------- 화면 옮기기 ----------
   async go(name, args = {}) {
-    this.busy = true; await this.curtain(0, 1)
+    if (this.turning) return
+    this.turning = this.busy = true; this.hot = []; this.press = null; await this.curtain(0, 1)
     this.view?.leave?.(); this.dialog = null; this.stage.removeAll(true); this.fx.removeAll(true)
     this.view = this.views[name]; this.viewName = name; this.board.scene.setVisible(name === 'field')
     await this.view.enter(args); this.refresh()
-    await this.curtain(1, 0); return this.view.ready?.(args)
+    await this.curtain(1, 0); this.turning = false; return this.view.ready?.(args)
   }
   // 가로줄이 두꺼워지며 가리고, 얇아지며 열린다
   curtain(a, b) {
@@ -130,6 +133,17 @@ export default class Ui extends Phaser.Scene {
   cancelHold() { if (!this.hold) return; this.hold = null; this.dial.paint(0, false); this.rollButton.down(false); this.rollButton.label('굴리기') }
   endHold() { const pos = this.holdPos(), { roll } = this.roller; this.hold = null; this.busy = true; this.dial.paint(pos, true); roll(pos) }
 
+  // ---------- 컷인: 216×144칸 그림이 옆에서 미끄러져 들어온다. 게임은 멈추지 않는다 ----------
+  // 원정을 시작할 때 함께 가는 동료의 그림만 받아 둔다. 아직 못 받았으면 그냥 넘어간다
+  loadCuts(p = this.G.run.party.map(p => p.id)) { const need = p.flatMap(id => ['attack', 'hit', 'loot', 'encounter'].map(k => `${id}-${k}`)).filter(k => !this.textures.exists('c-' + k)); if (!need.length) return Promise.resolve(); return new Promise(done => { this.load.setPath(new URL('../assets', import.meta.url).href); for (const k of need) this.load.image('c-' + k, `cut/${k}.png`); this.load.once('complete', done); this.load.start() }) }
+  cutArt(add, id, kind, x, y, h = 144) { const key = `c-${id}-${kind}`, top = (144 - h) >> 2; if (!this.textures.exists(key)) return 0; add(nine(this, 'panel', 3, x - 115, y, 230, h + 14), this.add.image(x - 108, y + 7 - top, key).setOrigin(0).setCrop(0, top, 216, h)); return h + 14 }
+  async cut(id, kind, { y = 80, h = 144, hold = 1100 } = {}) {
+    if (h < 60 || !this.textures.exists(`c-${id}-${kind}`)) return
+    this.cutBox?.destroy(); const box = this.cutBox = this.add.container(0, y), left = kind === 'attack' || kind === 'loot', to = left ? 121 : screen.w - 121, off = left ? -130 - screen.x : screen.w + 130 + screen.x, at = v => { if (box.active) box.x = Math.round(v) }
+    this.cutArt((...o) => box.add(o.flat()), id, kind, 0, 0, Math.min(144, h)); this.fx.addAt(box, 0); at(off)
+    await this.anim(130, p => at(off + (to - off) * (1 - (1 - p) ** 2))); await this.wait(hold); await this.anim(130, p => at(to + (off - to) * p * p)); if (box.active) box.destroy()
+  }
+
   // ---------- 떠오르는 숫자: [그림, 글자, 색] ----------
   async pop(x, y, ic, s, color = C.gold) {
     const box = this.add.container(0, 0), t = s === '' ? null : outlined(this, ic ? 18 : 0, 1, String(s), { color }), w = (t?.textWidth ?? 0) + (ic ? 18 : 0)
@@ -181,9 +195,10 @@ export default class Ui extends Phaser.Scene {
     cv.addEventListener('pointerdown', e => {
       wake(); if (owner !== null || !e.isPrimary || e.button > 0) return
       owner = e.pointerId; try { cv.setPointerCapture(owner) } catch { /* 이미 떼어짐 */ }
+      if (this.busy && !this.dialog) this.jobs.rush = this.board.jobs.rush = 3
       const p = at(e), b = this.hot.findLast(b => inside(p, b)) ?? this.hot.findLast(b => inside(p, b, PAD))
       if (b?.hold) this.startHold('pointer')
-      else if (b) { this.press = b; b.down(true) }
+      else if (b) { this.press = b; this.pressAt = p; b.down(true) }
       else if (!this.dialog && !screen.tilt && this.view?.dragStart?.(p) !== undefined) this.drag = { p, on: false, slop: e.pointerType === 'mouse' ? 6 : 10 }
       else if (!this.dialog && !screen.tilt) this.drag = { p, on: false, slop: 1e9 }
     })
@@ -195,7 +210,9 @@ export default class Ui extends Phaser.Scene {
         if (away !== this.hold.away) { this.hold.away = away; this.rollButton.label(away ? '떼면 취소' : '놓기'); if (away) this.dial.paint(0, false) }
       } else if (this.press) {
         // 끌 수 있는 화면에서 단추 위를 길게 미끄러지면 끌기로 바꾼다
-        this.press.down(inside(p, this.press, 6))
+        const s = this.pressAt, dx = p.x - s.x, dy = p.y - s.y
+        if (!this.dialog && Math.hypot(dx, dy) >= 14 && this.view?.dragStart?.(s) !== undefined) { this.press.down(false); this.press = null; this.drag = { p: s, on: true, slop: 0 }; this.view.dragMove?.(dx, dy) }
+        else this.press.down(inside(p, this.press, 6))
       } else if (this.drag) {
         const d = this.drag, dx = p.x - d.p.x, dy = p.y - d.p.y
         if (!d.on && Math.hypot(dx, dy) >= d.slop) d.on = true
@@ -204,22 +221,22 @@ export default class Ui extends Phaser.Scene {
     })
     const up = (e, ok) => {
       if (e.pointerId !== owner) return
-      owner = null; const p = at(e)
+      owner = null; this.jobs.rush = this.board.jobs.rush = 1; const p = at(e)
       if (this.hold?.key === 'pointer') { if (ok && !this.hold.away) this.endHold(); else this.cancelHold() }
-      else if (this.press) { const b = this.press; this.press = null; b.down(false); if (ok && inside(p, b, 6)) b.tap?.() }
-      else if (this.drag) { const d = this.drag; this.drag = null; if (d.on) this.view.dragEnd?.(); else if (ok && !this.dialog && !screen.tilt) this.view.tap?.(p) }
+      else if (this.press) { const b = this.press; this.press = null; b.down(false); if (ok && !this.turning && inside(p, b, 6)) b.tap?.() }
+      else if (this.drag) { const d = this.drag; this.drag = null; if (d.on) this.view.dragEnd?.(); else if (ok && !this.dialog && !screen.tilt && !this.turning) this.view.tap?.(p) }
     }
     cv.addEventListener('pointerup', e => up(e, true))
     cv.addEventListener('pointercancel', e => up(e, false))
     cv.addEventListener('lostpointercapture', e => up(e, false)) // 뗀 신호 없이 끊긴 경우. 정상으로 뗐으면 이미 비워져 있다
     cv.addEventListener('wheel', e => { if (!this.dialog && this.view?.wheel) { e.preventDefault(); this.view.wheel(e.deltaY * screen.dpr / screen.S) } }, { passive: false })
-    const drop = () => { owner = null; this.drag = null; this.press?.down(false); this.press = null; this.cancelHold() }
+    const drop = () => { owner = null; this.jobs.rush = this.board.jobs.rush = 1; this.drag = null; this.press?.down(false); this.press = null; this.cancelHold() }
     addEventListener('blur', drop)
     document.addEventListener('visibilitychange', () => { if (document.hidden) drop() })
     addEventListener('keydown', e => {
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault(); if (e.repeat) return
-        wake()
+        wake(); if (this.turning) return
         const b = this.hot.find(b => b.id === (this.dialog ? 'ok0' : 'go'))
         if (b) b.tap(); else this.startHold(e.code)
       } else if (e.code === 'Escape' && !screen.tilt) { const c = this.dialog && this.hot.find(b => b.id === 'close'); if (c) c.tap(); else if (!this.dialog && !this.busy) this.view?.escape?.() }

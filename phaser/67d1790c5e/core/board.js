@@ -162,7 +162,7 @@ export function createGame({ random = Math.random, meta = newMeta() } = {}) {
   // 갈 곳이 없으면 false (그 자리에서 쉰다)
   function startMove(i, v) {
     const who = P(i).id, targets = allTargets(who, v)
-    if (!targets.size) { say('갈 수 있는 칸이 없어요. 그 자리에서 쉬어요.'); G.mode = 'busy'; return false }
+    if (!targets.size) { say('갈 수 있는 칸이 없어요. 그 자리에서 쉬어요.'); G.mode = 'busy'; G.mv = null; return false }
     G.mode = 'move'; G.mv = { i, who, v, path: [], targets }
     say(`${v}걸음! 칸을 하나씩 누르거나 금색 칸을 골라요.`)
     return true

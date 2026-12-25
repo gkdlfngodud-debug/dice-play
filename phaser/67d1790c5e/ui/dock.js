@@ -26,11 +26,11 @@ export function drawCards(ui, { picked, tap, aim = [] }) {
   return y
 }
 // 물약, 무게추, 별자리 주사위. 게이지 양옆의 빈 구석에 놓는다
-export function drawItems(ui, y, { off, potion, roll }) {
+export function drawItems(ui, y, { off, potion, roll, star = true }) {
   const { G } = ui, m = G.meta.items, front = ui.put('front'), flip = k => () => { G[k] = !G[k]; tick(); ui.refresh() }
   ui.button(front, 4, y, 36, 34, '', { icon: 'potion', count: m.potion, off: off || !m.potion, id: 'potion', name: '물약', tap: potion })
   ui.button(front, 42, y, 36, 34, '', { icon: 'weight', count: m.weight, on: G.weight, off: !roll || !m.weight, id: 'weight', name: '무게추: 다음 게이지를 아주 느리게', tap: flip('weight') })
-  if (m.cdie) ui.button(front, screen.w - 78, y, 36, 34, '', { icon: 'item', count: m.cdie, on: G.cdie, off: !roll, id: 'cdie', name: '별자리 주사위', tap: flip('cdie') })
+  if (m.cdie) ui.button(front, screen.w - 40, y, 36, 34, '', { icon: 'item', count: m.cdie, on: G.cdie && star, off: !roll || !star, id: 'cdie', name: '별자리 주사위', tap: flip('cdie') })
 }
 // 물약을 누구에게 줄지 고르는 창
 export async function givePotion(ui) {
