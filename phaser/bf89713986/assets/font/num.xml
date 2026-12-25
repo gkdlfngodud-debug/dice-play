@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<font><info face="num" size="17"/><common lineHeight="22" base="15" scaleW="256" scaleH="22" pages="1"/><pages><page id="0" file="num.png"/></pages><chars count="20">
+<char id="47" x="1" y="1" width="8" height="20" xoffset="0" yoffset="-2" xadvance="9" page="0"/>
+<char id="33" x="10" y="1" width="5" height="16" xoffset="2" yoffset="-1" xadvance="9" page="0"/>
+<char id="63" x="16" y="1" width="9" height="16" xoffset="1" yoffset="-1" xadvance="11" page="0"/>
+<char id="48" x="26" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="49" x="38" y="1" width="8" height="15" xoffset="1" yoffset="0" xadvance="10" page="0"/>
+<char id="50" x="47" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="51" x="59" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="52" x="71" y="1" width="14" height="15" xoffset="0" yoffset="0" xadvance="14" page="0"/>
+<char id="53" x="86" y="1" width="12" height="15" xoffset="0" yoffset="0" xadvance="13" page="0"/>
+<char id="54" x="99" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="55" x="111" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="56" x="123" y="1" width="12" height="15" xoffset="1" yoffset="0" xadvance="14" page="0"/>
+<char id="57" x="136" y="1" width="11" height="15" xoffset="1" yoffset="0" xadvance="13" page="0"/>
+<char id="215" x="148" y="1" width="11" height="11" xoffset="2" yoffset="2" xadvance="15" page="0"/>
+<char id="43" x="160" y="1" width="10" height="10" xoffset="2" yoffset="3" xadvance="14" page="0"/>
+<char id="61" x="171" y="1" width="9" height="9" xoffset="1" yoffset="3" xadvance="11" page="0"/>
+<char id="126" x="181" y="1" width="12" height="6" xoffset="0" yoffset="5" xadvance="12" page="0"/>
+<char id="45" x="194" y="1" width="8" height="4" xoffset="1" yoffset="5" xadvance="10" page="0"/>
+<char id="183" x="203" y="1" width="5" height="4" xoffset="2" yoffset="6" xadvance="9" page="0"/>
+<char id="32" x="209" y="1" width="1" height="1" xoffset="0" yoffset="14" xadvance="4" page="0"/>
+</chars></font>
