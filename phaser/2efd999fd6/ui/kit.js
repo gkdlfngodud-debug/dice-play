@@ -80,9 +80,9 @@ export function num(scene, x, y, s, { color = C.white, align = 0, w = 0 } = {}) 
 // 큰 그림에서 얼굴만 떼어 보여 준다. x, y는 떼어 낸 조각의 왼쪽 위
 export const FACE = { w: 40, h: 34 }
 const FACE_AT = { hero: [10, 8], dan: [12, 10], momo: [12, 10], whi: [12, 10], doto: [10, 8], lulu: [12, 8], sol: [12, 10], kong: [12, 8], star: [10, 8],
-  boss_mush: [20, 10], boss_flower: [20, 34], boss_worm: [18, 12], boss_queen: [20, 14], boss_golem: [20, 18], boss_giant: [20, 22], jelly: [12, 20], fslime: [12, 24], bat: [12, 16] }
+  boss_mush: [20, 22], boss_flower: [20, 34], boss_worm: [18, 12], boss_queen: [20, 14], boss_golem: [20, 18], boss_giant: [20, 22], jelly: [12, 20], fslime: [12, 24], bat: [12, 16] }
 export function face(scene, key, x, y, w = FACE.w, h = FACE.h) {
-  const [fx, fy] = FACE_AT[key] || [12, 12], dx = fx + ((FACE.w - w) >> 1)
+  const [fx, y0] = FACE_AT[key] || [12, 12], dx = fx + ((FACE.w - w) >> 1), fy = y0 + Math.max(0, FACE.h - h) // 낮은 칸에서는 모자보다 눈과 턱을 남긴다
   return scene.add.image(x - dx, y - fy, key, 0).setOrigin(0).setCrop(dx, fy, w, h)
 }
 // 작은 주사위 한 개. on: 남은 눈, hit: 금색

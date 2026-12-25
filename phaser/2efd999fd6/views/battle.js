@@ -333,12 +333,14 @@ export default class Battle {
     const { ui, G, b } = this, w = screen.w - 8, x = 4, al = G.aliveList(), rh = Math.min(32, Math.floor((h - 24) / al.length)), fh = rh - 6
     add(nine(ui, 'panel', 2, x, y, w, h), text(ui, x + 12, y + 7, '누가 나설까요?', { f: 'g11b', color: C.gold }))
     al.forEach((j, k) => {
-      const Y = y + 21 + k * rh, on = j === this.cur, ok = on || G.canChoose(j), g = ui.add.graphics(), n = Math.min(7, Math.floor((w - 92) / 34)), list = ok ? G.forecast(n, j) : []; add(g)
+      const Y = y + 21 + k * rh, on = j === this.cur, ok = on || G.canChoose(j), g = ui.add.graphics(), n = Math.min(7, Math.floor((w - 128) / 34) + 1), list = ok ? G.forecast(n, j) : []; add(g)
       if (on) g.fillStyle(C.ink).fillRect(x + 6, Y, w - 12, rh - 1).fillStyle(C.gold).fillRect(x + 7, Y + 1, w - 14, rh - 3).fillStyle(0x3a3550).fillRect(x + 8, Y + 2, w - 16, rh - 5)
+      else g.fillStyle(C.ink).fillRect(x + 6, Y, 96, rh - 1).fillStyle(ok ? 0x3f5f8f : 0x213352).fillRect(x + 7, Y + 1, 94, rh - 3) // 누를 수 있는 단추처럼
+      add(text(ui, x + 50, Y + (rh >> 1) - 6, HEROES[G.P(j).id].name, { f: 'g11b', color: on ? C.gold : ok ? 0xffffff : 0x5a769c }))
       const f = face(ui, G.P(j).id, x + 12, Y + 3, 34, fh - 1); if (!ok) f.setTint(GRAY); add(f)
-      if (!ok) add(icon(ui, 'snow', x + 50, Y + (rh >> 1) - 8)); else if (G.waited(j)) add(text(ui, x + 48, Y + (rh >> 1) - 6, '+' + G.waited(j), { f: 'g11b', color: C.teal }))
+      if (!ok) add(icon(ui, 'snow', x + 82, Y + (rh >> 1) - 8)); else if (G.waited(j)) add(text(ui, x + 82, Y + (rh >> 1) - 6, '+' + G.waited(j), { f: 'g11b', color: C.teal }))
       list.slice(1).forEach((t, m) => {
-        const X = x + 72 + m * 34, foe = t.who === 'foe'; g.fillStyle(on ? C.amber : C.mist).fillRect(X - 6, Y + (rh >> 1) - 1, 4, 2)
+        const X = x + 114 + m * 34, foe = t.who === 'foe'; g.fillStyle(on ? C.amber : C.mist); for (let q = 0; q < 4; q++) g.fillRect(X - 5 + (q < 2 ? q : 3 - q), Y + (rh >> 1) - 2 + q, 2, 1)
         g.fillStyle(C.ink).fillRect(X, Y + 2, 28, fh + 1).fillStyle(foe ? 0x8b2c40 : 0x213352).fillRect(X + 1, Y + 3, 26, fh - 1); const im = face(ui, foe ? b.kind : G.P(t.who).id, X + 1, Y + 3, 26, fh - 1); if (t.skip) im.setTint(0x8fc7ff); add(im)
       })
       if (ok && !on) ui.area(x + 6, Y, w - 12, rh, () => this.choose(j), { id: 'fork' + j, name: HEROES[G.P(j).id].name + ' 먼저' })
