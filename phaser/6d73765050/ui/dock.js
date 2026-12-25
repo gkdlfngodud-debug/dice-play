@@ -1,6 +1,7 @@
 // 필드와 전투가 함께 쓰는 아래쪽: 동료 카드와 아이템 단추
 import { HEROES } from '../core/data.js'
 import { screen } from './screen.js'
+import { vista } from './arena.js'
 import { C, nine, icon, text, measure, bar, face, mini } from './kit.js'
 import { tick } from '../sound.js'
 
@@ -24,6 +25,21 @@ export function drawCards(ui, { picked, tap, aim = [] }) {
     if (tap && !dead) ui.area(x, y, w, CARD_H, () => tap(i), { id: 'card' + i, name: HEROES[p.id].name })
   })
   return y
+}
+// 인물 띠: 지금 움직이는 동료의 컷인 그림을 얼굴 높이에서 잘라 보여 준다. notes: [[그림, 글자, 색], …]
+const FACE_Y = { hero: 22, dan: 44, momo: 34, whi: 36, doto: 40, lulu: 34, sol: 48, kong: 56, star: 38 }
+export const STRIP = 62
+// calm: 가까이 적이 없으면 지역 풍경 속을 함께 걷는 모습, 아니면 놀란 얼굴 컷인
+export function drawStrip(ui, i, y, h, notes = [], calm = null) {
+  const { G } = ui, id = G.P(i).id, st = G.stat(id), add = ui.put('back'), w = screen.w - 8, x = 4, key = `c-${id}-encounter`, cw = Math.min(216, w - 124), ch = h - 8
+  add(nine(ui, 'panel', 2, x, y, w, h))
+  if (calm) {
+    const g = ui.add.graphics(), vx = x + w - 4 - cw, foot = y + h - 8, rest = G.run.party.map((p, k) => k).filter(k => k !== i && G.P(k).hp > 0)
+    add(ui.add.image(vx, y + 4, vista(ui, calm, cw, ch)).setOrigin(0), g); g.fillStyle(C.ink).fillRect(vx - 1, y + 4, 1, ch)
+    rest.concat(i).forEach((k, n) => { const cx = vx + (cw >> 1) + (k === i ? 14 : n ? -62 : -26), fy = foot - (k === i ? 0 : 4); add(ui.add.image(cx - 18, fy - 5, 'shadow').setOrigin(0), ui.add.image(cx - 32, fy - 60, G.P(k).id, 0).setOrigin(0).setCrop(0, Math.max(0, y + 4 - fy + 60), 64, 64)) })
+  } else if (ui.textures.exists(key)) { const cx = cw < 216 ? Math.min(216 - cw, { doto: 0, lulu: 30, dan: 40, kong: 30 }[id] ?? 0) : 0, top = Math.min(144 - ch, FACE_Y[id]); add(ui.add.image(x + w - 4 - cw - cx, y + 4 - top, key).setOrigin(0).setCrop(cx, top, cw, ch)); const g = ui.add.graphics(); g.fillStyle(C.ink).fillRect(x + w - 5 - cw, y + 4, 1, ch); add(g) } else add(ui.add.sprite(x + w - 100, y + h - 64, id, 0).setOrigin(0))
+  add(text(ui, x + 12, y + 9, st.name, { f: 'g14b', color: C.gold }), text(ui, x + 13 + measure(ui, 'g14b', st.name) + 5, y + 13, HEROES[id].job, { f: 'g9', color: C.mist }))
+  let nx = x + 11; for (const [ic, s, c] of notes) { add(icon(ui, ic, nx, y + h - 29), text(ui, nx + 17, y + h - 26, s, { f: 'g11b', color: c || C.cream })); nx += 24 + measure(ui, 'g11b', s) }
 }
 // 물약, 무게추, 별자리 주사위. 게이지 양옆의 빈 구석에 놓는다
 export function drawItems(ui, y, { off, potion, roll, star = true }) {

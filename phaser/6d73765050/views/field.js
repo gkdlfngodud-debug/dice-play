@@ -1,16 +1,18 @@
 // 필드: 판 위의 한 턴. 굴리기 → 길 그리기 → 걷기 → 칸에서 생긴 일 → 적 차례.
 import { HEROES, STAGES, ITEMS, ZONES } from '../core/data.js'
 import { nextTip, markTip } from '../core/tutorial.js'
-import { clearStage, joinOf, pendingScenes } from '../core/meta.js'
+import { clearStage, freeOpen, joinOf, pendingScenes } from '../core/meta.js'
 import { CLUES } from '../core/story.js'
 import { screen } from '../ui/screen.js'
 import { C, nine, icon, big, text, measure, face, mini } from '../ui/kit.js'
 import { DIAL } from '../ui/dial.js'
-import { drawCards, drawItems, givePotion, CARD_H, DOCK_H } from '../ui/dock.js'
+import { drawCards, drawItems, drawStrip, givePotion, DOCK_H, STRIP } from '../ui/dock.js'
+import { drawFrame, compass, inner } from '../ui/frame.js'
 import { tick, tone, chime, coin, heal, bad, fanfare, music } from '../sound.js'
 import { inside } from '../scenes/ui.js'
 
 const TOP_H = 38
+const LINE = { meadow: 0x4a7a58, jungle: 0x3f7a5c, canyon: 0x8a6248, frost: 0x4a78b0, lava: 0x8a4a44, mountain: 0x5a6e98 } // 액자 테두리에 도는 지역 색
 const GIFT = { weight: 'weight', knife: 'knife', potion: 'potion', cdie: 'cdie' }
 
 export default class Field {
@@ -22,11 +24,17 @@ export default class Field {
   // stage: 새로 시작, resume: 저장한 판, back: 전투에서 돌아옴
   enter({ stage, mode, resume, back }) {
     const { ui } = this
-    this.board.inset = { top: 40, bottom: DOCK_H - 12 }; this.check = null; this.rolled = null; this.note = null; this.after = back || null
-    if (stage) this.G.start(stage, mode)
+    this.resize(); this.check = null; this.rolled = null; this.note = null; this.after = back || null
+    if (stage) this.G.start(stage, mode === 'free' && !freeOpen(this.G.meta, stage) ? 'story' : mode)
     this.board.begin(!back); ui.loadCuts()
     music('field')
   }
+  // 위에서부터: 막대, 액자 속의 판, (인물 띠), 게이지, 동료 카드
+  layout() {
+    const { w, h } = screen, dy = h - DOCK_H, room = dy - TOP_H - 5, strip = room - Math.round(w * 0.9) >= STRIP + 4 ? Math.min(84, room - Math.round(w * 0.9) - 4) : 0
+    return { dy, frame: { x: 4, y: TOP_H + 3, w: w - 8, h: room - (strip ? strip + 4 : 0) }, strip: strip && { y: dy - strip - 2, h: strip } }
+  }
+  resize() { this.L = this.layout(); this.board.setView(inner(this.L.frame)) }
   async ready({ stage, back, again }) {
     if (again) return // 이야기를 보고 돌아온 길. 부른 쪽이 이어 간다
     if (back) return this.resolve(back)
@@ -120,7 +128,7 @@ export default class Field {
       if (t.done) break
     }
     board.redraw()
-    if (G.run.enemies.length > before) { const e = G.run.enemies.at(-1); if (G.run.lit[e.pos]) ui.pop(...board.over(e.pos), 'alert', '!', C.red); else ui.pop(screen.w / 2, 90, 'alert', '바스락', C.red) }
+    if (G.run.enemies.length > before) { const e = G.run.enemies.at(-1); if (G.run.lit[e.pos]) ui.pop(...board.over(e.pos), 'alert', '!', C.red); else ui.pop(screen.w / 2, 120, 'alert', '바스락', C.red) }
     return this.settle()
   }
   // 전투가 끝난 뒤 이어지는 일
@@ -151,7 +159,8 @@ export default class Field {
 
   // ---------- 원정 끝 ----------
   async clear() {
-    const { G, ui } = this, r = G.run, id = r.stage, story = r.mode === 'story', out = clearStage(G); r.over = true
+    const { G, ui } = this, r = G.run, id = r.stage, story = r.mode === 'story', out = clearStage(G), h = joinOf(id); r.over = true
+    out.free = out.first && !!h // 이 동료가 합류하면 자유 탐험이 열린다
     const list = story || out.first ? pendingScenes(G.meta, id) : []
     if (id === '1-1' && story && !G.meta.told.pledge) list.unshift('pledge')
     this.later(list, id); fanfare(); music(null)
@@ -176,6 +185,7 @@ export default class Field {
     for (const [ic, s] of row) { add(icon(ui, ic, cx, y), text(ui, cx + 19, y + 2, s, { f: 'g14b', color: C.gold })); cx += 56 }
     let h = 22
     if (out.levels.length) { const w = 62, x0 = x - ((out.levels.length * w) >> 1); out.levels.forEach((l, k) => add(face(ui, l.id, x0 + k * w + 11, y + h + 4), text(ui, x0 + k * w, y + h + 40, 'Lv.' + l.lv, { f: 'g11b', color: C.teal, align: 0.5, w }))); h += 58 }
+    if (out.free) { const s = '자유 탐험', w = measure(ui, 'g11b', s) + 40; add(icon(ui, 'bag', x - (w >> 1), y + h + 2), icon(ui, 'ok', x - (w >> 1) + 18, y + h + 2), text(ui, x - (w >> 1) + 38, y + h + 4, s, { f: 'g11b', color: C.gold })); h += 22 }
     if (out.opened.length) { const s = out.opened.join(' · '), w = measure(ui, 'g11b', s) + 40; add(icon(ui, 'flag', x - (w >> 1), y + h + 2), icon(ui, 'right', x - (w >> 1) + 16, y + h + 2), text(ui, x - (w >> 1) + 36, y + h + 4, s, { f: 'g11b', color: C.cream })); h += 22 }
     return h
   }
@@ -254,30 +264,31 @@ export default class Field {
   // ---------- 그리기 ----------
   draw() {
     const { ui, G } = this, { w, h } = screen, r = G.run, back = ui.put('back'), front = ui.put('front'), st = STAGES[r.stage]
-    // 위: 동전, 이름표, 설정
-    back(nine(ui, 'panel', 0, 0, 0, w, TOP_H), icon(ui, 'coin', 9, 11), text(ui, 28, 13, String(G.meta.coins), { f: 'g11b' }))
-    const title = `${r.stage} ${st.name}`, pw = measure(ui, 'g11b', title) + 52, px = (w - pw) >> 1
-    back(nine(ui, 'plate', 0, px, 7, pw, 24), text(ui, px, 13, title, { f: 'g11b', color: C.gold, align: 0.5, w: pw }))
+    const { dy, frame, strip } = this.L, zone = ZONES[STAGES[r.stage].k], floors = G.floors()
+    // 위: 동전, 지역과 층, 설정
+    back(nine(ui, 'panel', 0, 0, 0, w, TOP_H), icon(ui, 'coin', 9, 11), text(ui, 28, 13, String(G.meta.coins), { f: 'g11b' }), text(ui, 0, 13, floors > 1 ? `${zone.name}  ${r.floor + 1}/${floors}층` : zone.name, { f: 'g11b', color: C.mist, align: 0.5, w }))
     ui.button(back, w - 41, 3, 36, 32, '', { icon: 'gear', id: 'gear', name: '설정', tap: () => { if (!ui.busy) ui.settings() } })
+    drawFrame(ui, back, frame, `${r.stage} · ${st.name}`, LINE[zone.id])
     // 할 일: 별을 다 모으면 문이 열린다
-    const need = r.map.need, floors = G.floors(), qw = need * 17 + 45 + (floors > 1 ? 40 : 0), open = !G.locked()
-    back(nine(ui, 'panel', 0, 4, 42, qw, 28))
-    for (let k = 0; k < need; k++) back(icon(ui, k < r.stars ? 'star' : 'starOff', 10 + k * 17, 48))
-    back(icon(ui, 'right', 10 + need * 17, 48), icon(ui, st.boss && G.lastFloor() ? 'skull' : 'door', 26 + need * 17, 48).setTint(open ? 0xffffff : 0x6c7f9c)); if (!open) back(icon(ui, 'lock', 34 + need * 17, 53))
-    if (floors > 1) back(text(ui, 48 + need * 17, 51, `${r.floor + 1}/${floors}층`, { f: 'g9', color: C.mist }))
-    ui.covers.push({ id: '별', x: 4, y: 42, w: qw, h: 28 })
+    const need = r.map.need, v = this.board.view, open = !G.locked(), qw = need * 17 + 45
+    back(nine(ui, 'panel', 0, v.x + 3, v.y + 3, qw, 28)); const qx = v.x + 9, qy = v.y + 9
+    for (let k = 0; k < need; k++) back(icon(ui, k < r.stars ? 'star' : 'starOff', qx + k * 17, qy))
+    back(icon(ui, 'right', qx + need * 17, qy), icon(ui, st.boss && G.lastFloor() ? 'skull' : 'door', qx + 16 + need * 17, qy).setTint(open ? 0xffffff : 0x6c7f9c)); if (!open) back(icon(ui, 'lock', qx + 24 + need * 17, qy + 5))
+    ui.covers.push({ id: '별', x: v.x + 3, y: v.y + 3, w: qw, h: 28 })
     this.miniMap(back)
+    // 나침반: 판을 멀리 끌었으면 용사에게 돌아간다
+    const cx = v.x + v.w - 44, cy = v.y + v.h - 44, away = this.board.manual && this.board.offCenter(); back(compass(ui, cx, cy).setAlpha(away ? 1 : 0.8)); if (!away) ui.covers.push({ id: '나침반', x: cx, y: cy, w: 40, h: 40 })
+    if (away) { back(face(ui, G.P(r.lead).id, cx + 8, cy + 10, 24, 22)); ui.area(cx, cy, 40, 40, () => { tick(); this.board.recenter(); ui.refresh() }, { id: 'target', name: '용사에게 돌아가기' }) }
     // 아래
-    const dy = h - DOCK_H, dx = (w - DIAL.w) >> 1, i = this.check ? this.check.i : r.lead, roll = (G.mode === 'idle' || !!this.check) && !ui.busy, ms = G.mv && G.moveState(), b = { x: dx + 86, y: dy + 76, w: 148 }
-    back(nine(ui, 'panel', 0, 0, dy + 64, w, DOCK_H - 64))
+    const dx = (w - DIAL.w) >> 1, i = this.check ? this.check.i : r.lead, roll = (G.mode === 'idle' || !!this.check) && !ui.busy, ms = G.mv && G.moveState(), b = { x: dx + 86, y: dy + 76, w: 148 }, stat = G.stat(G.P(i).id)
+    if (strip) drawStrip(ui, i, strip.y, strip.h, [['sword', '+' + stat.atk], ['shield', '+' + stat.def], ['touch', '+' + stat.skill]], r.enemies.some(e => r.lit[e.pos]) ? null : zone.id)
     if (ms) this.drawSteps(front, back, dy, b, ms)
     else ui.placeDial(dy, { i, special: this.check ? this.check.good : HEROES[G.P(i).id].sp, off: !roll, roll: p => this.roll(p) })
     if (roll && G.meta.rolls < 12) front(icon(ui, 'touch', b.x + b.w + 2, dy + 92))
-    if (this.check) { const s = this.check.d.title, bw = measure(ui, 'g11b', s) + 40, bx = (w - bw) >> 1; back(nine(ui, 'panel', 3, bx, dy - 34, bw, 30), icon(ui, 'dice', bx + 9, dy - 27), text(ui, bx + 30, dy - 25, s, { f: 'g11b', color: C.gold })) } // 무엇을 판정하는지
+    if (this.check) { const s = this.check.d.title, bw = measure(ui, 'g11b', s) + 40, bx = (w - bw) >> 1; back(nine(ui, 'panel', 3, bx, v.y + v.h - 34, bw, 30), icon(ui, 'dice', bx + 9, v.y + v.h - 27), text(ui, bx + 30, v.y + v.h - 25, s, { f: 'g11b', color: C.gold })) } // 무엇을 판정하는지
     drawCards(ui, { picked: i, tap: roll && !this.check ? k => { if (k !== r.lead) { r.lead = k; tick(); this.board.dress(); ui.refresh() } } : null })
-    if (!ms) drawItems(ui, dy - 6, { off: ui.busy, roll, star: !this.check, potion: () => this.potion() })
+    if (!ms) drawItems(ui, dy + 2, { off: ui.busy, roll, star: !this.check, potion: () => this.potion() })
     this.routeButtons()
-    if (this.board.manual && this.board.offCenter()) { ui.button(front, w - 48, dy - 50, 44, 40, '', { id: 'target', name: '용사에게 돌아가기', tap: () => { this.board.recenter(); ui.refresh() } }); front(face(ui, G.P(r.lead).id, w - 44, dy - 48, 36, 32)) }
   }
   // 굴린 뒤: 게이지 자리에 나온 눈과 남은 걸음을 보여 준다
   drawSteps(front, back, dy, b, ms) {
@@ -299,11 +310,11 @@ export default class Field {
     if (G.skillOf(i)) add(icon(ui, 'touch', x + w - 42, y + 11), text(ui, x + w - 24, y + 14, '+' + G.skillOf(i), { f: 'g11b', color: C.teal }))
   }
   miniMap(add) {
-    const { G, ui } = this, r = G.run, n = r.map.n, cs = Math.max(3, Math.min(6, Math.floor(56 / n))), size = n * cs, x = screen.w - size - 9, y = 47, g = ui.add.graphics()
+    const { G, ui } = this, r = G.run, n = r.map.n, cs = Math.max(3, Math.min(6, Math.floor(56 / n))), size = n * cs, v = this.board.view, x = v.x + v.w - size - 7, y = v.y + 8, g = ui.add.graphics()
     ui.covers.push({ id: '지도', x: x - 4, y: y - 4, w: size + 7, h: size + 7 })
     const color = { '#': 0x6d6257, ',': 0x7fbf6a, '^': 0xa9a39a, '~': 0x141a2a, '=': 0xa8743f, i: 0xbfe8ff, l: 0xff7b3a }
     const dim = c => ((c >> 17 & 0x7f) << 16) | ((c >> 9 & 0x7f) << 8) | (c >> 1 & 0x7f)
-    g.fillStyle(C.line).fillRect(x - 4, y - 4, size + 7, size + 7).fillStyle(C.deep).fillRect(x - 3, y - 3, size + 5, size + 5)
+    g.fillStyle(C.ink).fillRect(x - 5, y - 5, size + 9, size + 9).fillStyle(0xc9a24a).fillRect(x - 4, y - 4, size + 7, size + 7).fillStyle(C.deep).fillRect(x - 3, y - 3, size + 5, size + 5)
     for (let id = 0; id < n * n; id++) {
       if (!r.seen[id] || r.map.t[id] === ' ') continue
       const cx = x + id % n * cs, cy = y + Math.floor(id / n) * cs, t = G.tile(id), c = color[r.map.t[id]] ?? 0xd9c79a
@@ -322,8 +333,8 @@ export default class Field {
     ui.float.removeAll(true); ui.hot = ui.hot.filter(b => b.id !== 'go' && b.id !== 'back')
     if (!G.mv || ui.busy || ui.dialog) return
     const st = G.moveState(), add = ui.put('float'); if (!st.done) return
-    const [x, y] = this.board.frameXY(st.cur), w = 132, { w: W, h } = screen, map = ui.covers.find(c => c.id === '지도'), floor = h - DOCK_H + 12, py = Math.max(74, Math.min(floor - 36, y + 66 + 36 < floor ? y + 66 : y - 36))
-    const right = py < map.y + map.h + 4 ? map.x : W, px = Math.max(4, Math.min(right - w - 4, x + 32 - (w >> 1))) // 지도와 겹치면 왼쪽으로 비킨다
+    const [x, y] = this.board.frameXY(st.cur), w = 132, v = this.board.view, W = v.x + v.w, map = ui.covers.find(c => c.id === '지도'), floor = v.y + v.h - 2, py = Math.max(v.y + 34, Math.min(floor - 36, y + 66 + 36 < floor ? y + 66 : y - 36))
+    const right = py < map.y + map.h + 4 ? map.x : py + 36 > v.y + v.h - 44 ? W - 44 : W, px = Math.max(v.x + 4, Math.min(right - w - 4, x + 32 - (w >> 1))) // 지도나 나침반과 겹치면 왼쪽으로 비킨다
     ui.button(add, px, py, 42, 34, '', { icon: 'close', tap: () => this.undo(), id: 'back', name: '취소' })
     ui.button(add, px + 46, py, 86, 34, '출발', { primary: true, icon: 'boot', tap: () => this.depart(), id: 'go' })
   }
@@ -336,8 +347,8 @@ export default class Field {
   escape() { if (this.G.mv?.path.length) this.undo() }
 
   // ---------- 손가락 ----------
-  // 위 막대와 아래 게이지·카드 자리에서는 판을 만질 수 없다
-  onBoard(p) { const dy = screen.h - DOCK_H, dial = !this.G.mv && Math.hypot(p.x - (screen.w >> 1), p.y - dy - DIAL.cy) <= DIAL.r + DIAL.band + 2; return p.y >= TOP_H && p.y < dy + 64 && !dial }
+  // 액자 안쪽만 만질 수 있다
+  onBoard(p) { return inside(p, this.board.view) }
   dragStart(p) { if (!this.onBoard(p)) return; const c = this.board.cameras.main; this.grab = [c.scrollX, c.scrollY]; return true }
   dragMove(dx, dy) { if (this.board.walking) return; this.board.manual = true; this.board.look(this.grab[0] - dx, this.grab[1] - dy); this.routeButtons() }
   dragEnd() { this.ui.refresh() }

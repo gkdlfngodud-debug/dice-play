@@ -1,10 +1,10 @@
 // 굴리기 게이지. 주머니에 남은 눈만큼 칸이 나뉘는 활 모양을 도트로 직접 찍는다.
 import { SPAN, exactHalf } from '../core/dice.js'
 import { C, text } from './kit.js'
-export const DIAL = { w: 320, h: 118, cx: 160, cy: 181, r: 149, band: 16 }
+export const DIAL = { w: 320, h: 126, cx: 160, cy: 181, r: 149, band: 16 }
 const hex = n => [n >> 16, n >> 8 & 255, n & 255]
 const PAINT = { // [윗빛, 바탕, 아랫그늘]
-  track: [0x425c80, 0x293c5b, 0x213352], exact: [0x829bb4, 0x425c80, 0x324a72],
+  track: [0x6d88a2, 0x465d78, 0x33465f], exact: [0x8ea4b8, 0x6f869c, 0x566c84],
   on: [0x75f8d8, 0x299997, 0x1c6b72], onExact: [0xd6fff0, 0x4fd0bd, 0x299997], hot: [0xfff3b6, 0xffcb61, 0xf5a743],
 }
 for (const k in PAINT) PAINT[k] = PAINT[k].map(hex)
@@ -24,16 +24,18 @@ export default class Dial {
     for (let j = 0; j < DIAL.h; j++) for (let i = 0; i < DIAL.w; i++) {
       const dx = i + 0.5 - DIAL.cx, dy = j + 0.5 - DIAL.cy, rad = Math.hypot(dx, dy) - DIAL.r, a = Math.atan2(dx, -dy) // rad: 활 가운데 선에서 벗어난 거리
       const over = (Math.abs(a) - SPAN / 2) * DIAL.r
-      if (Math.abs(rad) > DIAL.band + 1 || over > 1 || (Math.abs(rad) > DIAL.band && over > 0)) continue
-      this.px.push({ at: (j * DIAL.w + i) * 4, t: a / SPAN + 0.5, a, edge: Math.abs(rad) > DIAL.band || over > 0, tone: rad > DIAL.band - 3 ? 0 : rad < -DIAL.band + 4 ? 2 : 1 })
+      // 양 끝은 둥글다
+      if (over > 0) { const s = Math.sign(a) * SPAN / 2, q = Math.hypot(i + 0.5 - DIAL.cx - DIAL.r * Math.sin(s), j + 0.5 - DIAL.cy + DIAL.r * Math.cos(s)); if (q > DIAL.band + 1) continue; this.px.push({ at: (j * DIAL.w + i) * 4, t: a < 0 ? 0 : 1, a, edge: q > DIAL.band, deep: 1, tone: rad > DIAL.band - 4 ? 0 : rad < -DIAL.band + 5 ? 2 : 1 }); continue }
+      if (Math.abs(rad) > DIAL.band + 1) continue
+      this.px.push({ at: (j * DIAL.w + i) * 4, t: a / SPAN + 0.5, a, edge: Math.abs(rad) > DIAL.band, deep: Math.abs(rad) > DIAL.band - 4, tone: rad > DIAL.band - 3 ? 0 : rad < -DIAL.band + 4 ? 2 : 1 })
     }
   }
   setFaces(faces, skill, special) {
     const n = faces.length, half = exactHalf(skill)
     this.n = n
     for (const p of this.px) {
-      const x = Math.min(n - 1e-6, Math.max(0, p.t * n)); p.k = Math.floor(x); p.exact = Math.abs(x - p.k - 0.5) <= half
-      p.cut = p.edge; for (let j = 1; j < n && !p.cut; j++) if (Math.abs(p.a - angle(j / n)) * DIAL.r < 0.75) p.cut = true
+      const x = Math.min(n - 1e-6, Math.max(0, p.t * n)); p.k = Math.floor(x); p.exact = !p.deep && Math.abs(x - p.k - 0.5) <= half
+      p.cut = p.edge; for (let j = 1; j < n && !p.cut; j++) if (Math.abs(p.a - angle(j / n)) * DIAL.r < 1.1) p.cut = true
     }
     this.digits.forEach(d => d.destroy())
     this.digits = faces.map((v, k) => {

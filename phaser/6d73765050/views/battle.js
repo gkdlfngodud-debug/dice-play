@@ -4,11 +4,11 @@ import { HEROES, ENEMY, STAGES, ZONES, ITEMS, CHAIN } from '../core/data.js'
 import { ATTACKS } from '../core/battle.js'
 import { screen } from '../ui/screen.js'
 import { C, nine, icon, big, text, measure, bar, face, mini, pointer } from '../ui/kit.js'
-import { drawCards, drawItems, givePotion, DOCK_H, CARD_H } from '../ui/dock.js'
-import { iHash } from '../scenes/board.js'
+import { drawCards, drawItems, drawStrip, givePotion, DOCK_H, CARD_H, STRIP } from '../ui/dock.js'
+import Arena from '../ui/arena.js'
 import { tick, tone, chime, coin, hit, guard, heal, magic, bad, fanfare, noise, pebble, music } from '../sound.js'
 
-const TOP = 46, T = 64, HAM = { jelly: 1, fslime: 1 }
+const TOP = 38, GAP = 18, HAM = { jelly: 1, fslime: 1 } // GAP: 행동 순서와 게이지 사이. 연계 표시가 들어간다
 const SPELL_ART = { hero: 'starblade', dan: 'oath', momo: 'starfall' }
 const NAME = { atk: '공격', block: '막기', hero: '일격', smash: '강타', hide: '숨기', fire: '불꽃', heal: '회복', double: '두 번', taunt: '도발', song: '노래', steal: '훔치기', refill: '별점', mana: { hero: '별빛 베기', dan: '맹세', momo: '별비' } }
 const TELL = { atk: 'claw', multi: 'multi', aoe: 'aoe', guard: 'guard', heal: 'regen', freeze: 'freeze' }
@@ -27,8 +27,8 @@ export default class Battle {
   }
   async ready() {
     const { ui, G } = this, big = this.boss, see = G.aliveList(); this.cut(G.P(see[G.battle().ctb.n % see.length]).id, 'encounter', big ? 1500 : 900)
-    if (big) { bad(); this.shake(); ui.pop(this.foe.x, this.foe.y - 96, 'skull', ENEMY[this.b.kind].name, C.red) } else tone(330, { to: 520, len: 0.14 })
-    await ui.wait(big ? 900 : 450)
+    if (big) { bad(); this.shake(); this.arena.intro(true); ui.pop(this.foe.x, this.foe.y - 96, 'skull', ENEMY[this.b.kind].name, C.red) } else { this.arena.intro(); tone(330, { to: 520, len: 0.14 }) }
+    await ui.wait(big ? 1700 : 450)
     if (!this.G.meta.tips.battle) { await this.teach(); this.G.meta.tips.battle = 1 }
     return this.next()
   }
@@ -39,27 +39,24 @@ export default class Battle {
       add(icon(ui, 'shield', x + 20, y + 6), text(ui, x + 39, y + 8, '4', { f: 'g14b', color: C.red }), icon(ui, 'right', x + 54, y + 6), icon(ui, 'mana', x + 74, y + 6)); return 32 } })
   }
   leave() { this.actors = []; this.arena = null }
-  // 컷인은 싸움터 위의 하늘에 건다. 낮은 화면에서는 위아래를 자른다
-  cut(id, kind, hold) { const room = this.floor - TOP - 4, h = Math.min(144, room - 14); this.ui.cut(id, kind, { y: TOP + 2 + ((room - h - 14) >> 1), h, hold }) }
+  // 컷인은 쉬고 있는 게이지 위에 건다. 싸움터를 가리지 않는다
+  cut(id, kind, hold) { this.ui.cut(id, kind, { y: screen.h - DOCK_H - 8, h: 136, hold }) }
   resize() { this.build() }
 
   // ---------- 싸움터 ----------
-  // 배경은 지역 칸 그림을 1배로 깐다. 움직이는 배우만 따로 둔다
+  // 위에서부터: 막대, 무대, 적의 체력, 행동 순서, (인물 띠), 게이지, 동료 카드
+  layout() {
+    const { w, h } = screen, room = h - DOCK_H - GAP - TOP, order = room > 340 ? 56 : 50, info = 42; let H = Math.min(Math.round(w * 0.66), room - order - info), left = room - H - order - info, strip = 0
+    if (left >= STRIP + 4) { strip = Math.min(88, left - 4); left -= strip + 4 }
+    const more = Math.min(left, 110); H += more; left -= more
+    const y = TOP + H, gap = left >> 1; return { H, info: y + (gap >> 1), order: y + info + gap, bh: order, strip: strip && { y: y + info + gap + order + 2, h: strip }, dy: h - DOCK_H }
+  }
   build() {
-    const { ui, G } = this, { w, h } = screen, S = ui.stage; S.removeAll(true)
-    const floor = this.floor = TOP + Math.max(74, Math.min(210, Math.round((h - DOCK_H - TOP) * 0.42))), F = 'f-' + this.zone, seed = STAGES[G.run.stage].k
-    const world = this.arena = ui.add.container(0, 0); S.add(world)
-    const x0 = -Math.ceil((screen.x + 8) / T) * T, x1 = w + screen.x + 8
-    for (let y = floor - T; y > -screen.y - T; y -= T) for (let x = x0; x < x1; x += T) world.add(ui.add.image(x, y, F, 4 + Math.floor(iHash(x / T + 3, y, seed) * 4)).setOrigin(0))
-    for (let y = floor; y < h + screen.y; y += T) for (let x = x0; x < x1; x += T) world.add(ui.add.image(x, y, F, Math.floor(iHash(x / T + 11, y - floor, seed) * 4)).setOrigin(0).setTint(0xb6bfd8)) // 배우가 돋보이게 바닥은 조금 어둡다
-    const edge = ui.add.graphics(); edge.fillStyle(0xe8cf8e, 0.55).fillRect(x0, floor, x1 - x0, 2).fillStyle(C.ink, 0.35).fillRect(x0, floor - 6, x1 - x0, 6); world.add(edge)
-    ;[[6, 8], [w - 74, 10], [(w >> 1) - 20, 9]].forEach(([x, f], k) => world.add(ui.add.image(x, floor - 52 - (k % 2) * 4, F, f).setOrigin(0).setTint(0xb8c0d8)))
-    this.cast = ui.add.container(0, 0); S.add(this.cast)
-    // 우리 편: 왼쪽에 비스듬히 선다
-    const n = G.run.party.length, room = h - DOCK_H - floor, gap = Math.max(34, Math.min(62, Math.floor((room - 44) / Math.max(1, n)))), first = floor + Math.max(38, Math.round((room - 20 - gap * (n - 1)) / 2) + 14)
-    this.actors = G.run.party.map((p, i) => { const x = (n === 1 ? 84 : [92, 48, 104][i]), y = first + i * gap; return this.actor(p.id, x, y, i) })
-    // 적
-    const fy = Math.min(h - DOCK_H - (HAM[this.b.kind] ? 88 : 76), first + Math.round(gap * (n - 1) / 2) + 14); this.foe = { x: w - (this.boss ? 84 : 80), y: fy, dx: 0, dy: 0, frame: 0, parts: [] }
+    const { ui, G } = this, { w } = screen, S = ui.stage, L = this.L = this.layout(); S.removeAll(true)
+    const A = this.arena = new Arena(ui, this.zone, this.boss, w, L.H), g = A.g, box = ui.add.container(0, TOP); this.cast = ui.add.container(0, 0); box.add([...A.behind, this.cast, ...A.front]); S.add(box); this.floor = TOP + g.hy
+    // 우리 편은 앞줄에 나란히, 가운데가 한 걸음 앞에 선다. y는 발의 높이(무대 위에서부터)
+    const n = G.run.party.length; this.actors = G.run.party.map((p, i) => this.actor(p.id, Math.round(w * (n === 1 ? 0.5 : n === 2 ? [0.3, 0.7][i] : [0.23, 0.5, 0.77][i])), g.near - (n === 3 && i !== 1 ? 8 : 0), i))
+    this.foe = { wx: w >> 1, wy: g.foe, x: w >> 1, y: TOP + g.foe, dx: 0, dy: 0, frame: 0, parts: [] }
     this.shapeFoe(true); this.pose()
   }
   shadow(x, y, w = 36) {
@@ -67,7 +64,13 @@ export default class Battle {
     if (!ui.textures.exists(key)) { const h = Math.round(w / 3.6), t = ui.textures.createCanvas(key, w, h), g = t.getContext(); g.fillStyle = 'rgba(17,15,33,.45)'; for (let j = 0; j < h; j++) { const half = Math.round(w / 2 * Math.sqrt(1 - ((j + 0.5 - h / 2) / (h / 2)) ** 2)); g.fillRect((w >> 1) - half, j, half * 2, 1) } t.refresh() }
     const im = ui.add.image(0, 0, key).setOrigin(0); im.half = w >> 1; im.lift = Math.round(w / 7.2); return im
   }
-  actor(id, x, y, i) { const { ui } = this, a = { id, i, x, y, dx: 0, dy: 0, row: 0, frame: null, shadow: this.shadow(x, y), sprite: ui.add.sprite(0, 0, id, 0).setOrigin(0) }; this.cast.add([a.shadow, a.sprite]); return a }
+  // wx, wy: 무대 안의 발 자리. x, y: 카메라까지 셈한 화면의 발 자리 (pose가 매번 고친다)
+  actor(id, wx, wy, i) { const { ui } = this, a = { id, i, wx, wy, x: wx, y: TOP + wy, dx: 0, dy: 0, frame: null, shadow: this.shadow(0, 0), ring: ui.add.image(0, 0, this.ring()).setOrigin(0).setVisible(false), sprite: ui.add.sprite(0, 0, id, 0).setOrigin(0) }; this.cast.add([a.ring, a.shadow, a.sprite]); return a }
+  // 적이 노리는 동료 발밑의 붉은 고리
+  ring() {
+    const { ui } = this, key = 'ring', w = 52, h = 18; if (ui.textures.exists(key)) return key
+    const t = ui.textures.createCanvas(key, w, h), g = t.getContext(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot((x + 0.5 - w / 2) / (w / 2), (y + 0.5 - h / 2) / (h / 2)); if (d > 1 || d < 0.8) continue; g.fillStyle = d > 0.93 ? '#5b1a24' : y < h / 2 ? '#e8504a' : '#ff8a72'; g.fillRect(x, y, 1, 1) } t.refresh(); return key
+  }
   // 햄스터: 약한 짓을 할 때는 흩어져 있고, 센 짓을 준비하면 뭉쳐서 괴물 얼굴이 된다
   packed() { const it = this.b.intent; return !!HAM[this.b.kind] && !this.b.over && (it.t === 'guard' || (it.t === 'atk' && it.v >= 4)) }
   shapeFoe(now) {
@@ -78,26 +81,30 @@ export default class Battle {
     f.size = size; f.height = big ? 120 : this.boss ? 76 : count > 3 ? 84 : 58; f.low = count > 1 ? 12 : 0
     f.parts = spots.map(([x, y], j) => { const s = { x, y, j, foot, half: size >> 1, shadow: this.shadow(0, 0, big ? 86 : this.boss ? 60 : 36), sprite: ui.add.sprite(0, 0, pack ? k + (big ? '-big' : '-pack') : k, 0).setOrigin(0) }; return s }).sort((a, c) => a.y - c.y)
     for (const p of f.parts) this.cast.add([p.shadow, p.sprite])
+    for (const p of f.parts) p.sprite.order = p.shadow.order = 0
     if (!now && HAM[k]) { this.puff(f.x, f.y - 30); if (pack) { bad(); this.shake() } else noise({ f: 2600, len: 0.08, vol: 0.2 }) }
   }
   puff(x, y) { const { ui } = this; for (let k = 0; k < 3; k++) { const d = ui.add.image(x - 24 + [-26, 0, 26][k], y - 24 + [6, -8, 6][k], 'die', 14).setOrigin(0); ui.fx.add(d); ui.anim(300, p => d.setFrame(14 + Math.min(3, Math.floor(p * 4)))).then(() => d.destroy()) } }
   // 배우를 제자리에 놓는다. 매 프레임 부른다
   pose() {
-    const { G, b } = this, beat = Math.floor(this.clock / 480) % 2
+    const { G, b, arena: A } = this, beat = Math.floor(this.clock / 480) % 2, aim = this.aim || []
     for (const a of this.actors) {
-      const dead = G.P(a.i).hp <= 0, x = Math.round(a.x + a.dx), y = Math.round(a.y + a.dy)
-      a.shadow.setPosition(x - a.shadow.half, a.y - a.shadow.lift)
+      const dead = G.P(a.i).hp <= 0, y = Math.round(a.wy + a.dy), x = Math.round(a.wx + a.dx) + A.shift(y)
+      a.x = a.wx + A.shift(a.wy); a.y = TOP + a.wy; a.sprite.order = y; a.shadow.order = a.ring.order = -1; a.sprite.setFlipX(!!a.flip)
+      a.shadow.setPosition(x - a.shadow.half, y - a.shadow.lift); a.ring.setPosition(x - 26, y - 10).setVisible(!dead && aim.includes(a.i) && !a.dy && (!this.anyAim || Math.floor(this.clock / 260) % 3 === a.i % 3))
       if (dead) { a.sprite.setFrame(0).setTint(GRAY).setAngle(-90).setPosition(x - 36, y + 6); continue }
-      a.sprite.setAngle(0).setFrame(a.frame ?? (b.ctb.cur === a.i ? Math.floor(this.clock / 180) % 4 : beat)).setPosition(x - 28, y - 60); if (!a.flash) a.sprite.clearTint()
+      a.sprite.setAngle(0).setFrame(a.frame ?? (b.ctb.cur === a.i ? Math.floor(this.clock / 180) % 4 : beat)).setPosition(x - (a.flip ? 36 : 28), y - 60); if (!a.flash) a.sprite.clearTint()
       a.sprite.setAlpha(b.hide ? 0.55 : 1)
     }
-    const f = this.foe, nap = Math.floor(this.clock / 480)
+    const f = this.foe, nap = Math.floor(this.clock / 480), fy = Math.round(f.wy + f.dy), fx = Math.round(f.wx + f.dx) + A.shift(fy); f.x = f.wx + A.shift(f.wy); f.y = TOP + f.wy
     for (const p of f.parts) {
-      const x = Math.round(f.x + f.dx + p.x), y = Math.round(f.y + f.dy + p.y), hop = f.frame ? 0 : (nap + p.j) % 2
-      p.shadow.setPosition(x - p.shadow.half, Math.round(f.y + p.y) - p.shadow.lift).setVisible(!f.gone); p.sprite.setVisible(!f.gone).setFrame(f.frame || hop).setPosition(x - p.half, y - p.foot)
+      const x = fx + p.x, y = fy + p.y, hop = f.frame ? 0 : (nap + p.j) % 2; p.sprite.order = y; p.shadow.order = -1
+      p.shadow.setPosition(x - p.shadow.half, y - p.shadow.lift).setVisible(!f.gone); p.sprite.setVisible(!f.gone).setFrame(f.frame || hop).setPosition(x - p.half, y - p.foot)
     }
+    this.cast.sort('order')
+    if (this.tags) { for (const [box, who] of this.tags) if (box.active) box.x = who.x }
   }
-  update(time, delta) { if (!this.arena) return; this.clock += delta; this.pose() }
+  update(time, delta) { if (!this.arena) return; this.clock += delta; this.arena.update(delta); this.pose() }
   shake(big) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const s = this.ui.stage, y = screen.y, d = big ? 5 : 3; this.ui.anim(170, p => { s.y = p >= 1 ? y : y + [d, d, -1, 1][Math.floor(p * 4)] }) }
 
   // ---------- 흐름 ----------
@@ -119,7 +126,7 @@ export default class Battle {
     this.phase = 'pick'; ui.busy = false; ui.refresh()
   }
   async throwDie(v, note, star) {
-    const { ui } = this, sx = screen.w / 2, sy = screen.h - 100, tx = screen.w / 2, ty = screen.h - DOCK_H - 26, die = ui.add.image(0, 0, 'die', 6).setOrigin(0); if (star) die.setTint(0xc9a2ff)
+    const { ui } = this, sx = screen.w / 2, sy = screen.h - 100, tx = screen.w / 2, ty = screen.h - DOCK_H - 20, die = ui.add.image(0, 0, 'die', 6).setOrigin(0); if (star) die.setTint(0xc9a2ff)
     ui.fx.add(die); let k = 0
     await ui.anim(560, p => { const z = p < 0.55 ? 92 * 4 * (p / 0.55) * (1 - p / 0.55) / 2 : p < 0.85 ? 16 * 4 * ((p - 0.55) / 0.3) * (1 - (p - 0.55) / 0.3) : 0; if (p > 0.55 && !k) { k = 1; pebble(1) } if (p > 0.85 && k === 1) { k = 2; pebble(0.5) } die.setFrame(p > 0.85 ? v - 1 : 6 + Math.floor(p * 11) % 6).setPosition(Math.round(sx + (tx - sx) * p) - 24, Math.round(sy + (ty - sy) * p - z) - 24) })
     if (note) ui.pop(tx, ty - 46, null, note, note[0] === '정' ? C.gold : C.mist)
@@ -133,12 +140,12 @@ export default class Battle {
     ui.busy = true; this.phase = 'wait'; ui.refresh(); if (type !== 'block' && type !== 'hide') this.cut(id, 'attack')
     const strike = ATTACKS.includes(type) || (type === 'mana' && id !== 'dan' && id !== 'momo')
     if (strike) {
-      const far = type === 'fire' || id === 'whi' || id === 'momo' || id === 'star' || id === 'sol', tx = this.foe.x - this.foe.size / 2 - 26 - a.x, ty = this.foe.y + 4 - a.y
+      const f = this.foe, far = type === 'fire' || id === 'whi' || id === 'momo' || id === 'star' || id === 'sol', side = a.wx > f.wx + 20 ? 1 : -1, tx = f.wx + side * (Math.min(80, f.size) / 2 + 20) - a.wx, ty = f.wy + 8 - a.wy; a.flip = side > 0
       if (type === 'mana' || type === 'fire' || type === 'hero') { magic(); this.burst(a.x, a.y - 60, type === 'fire' ? 'fire' : type === 'hero' ? 'hero' : SPELL_ART[id] || 'focus') ; await ui.wait(260) }
       if (!far) await ui.anim(210, p => { a.frame = 4 + Math.floor(this.clock / 70) % 4; a.dx = tx * p; a.dy = ty * p })
       for (let k = 0; k < out.hits.length; k++) {
         await ui.anim(150, p => { a.frame = 8 + Math.min(1, Math.floor(p * 2)) })
-        if (far) await this.shoot(a.x + 26, a.y - 34, type === 'fire' ? 'fire' : null)
+        if (far) await this.shoot(a.x + (a.flip ? -20 : 20), a.y - 40, type === 'fire' ? 'fire' : null)
         a.frame = 10; const h = out.hits[k], heavy = h.n >= 10 || type !== 'atk'
         if (h.ab) ui.pop(this.foe.x - 30, this.foe.y - this.foe.height - 6, 'shield', '-' + h.ab, C.mist)
         if (h.n) { hit(heavy); this.foe.frame = 3; if (heavy) this.shake(true); ui.pop(this.foe.x + 14, this.foe.y - this.foe.height + 4 - k * 14, null, String(h.n), heavy ? C.gold : C.white); this.spark(this.foe.x, this.foe.y - 34) } else guard()
@@ -157,14 +164,14 @@ export default class Battle {
     }
     for (const h of out.heals) if (h.n) { const t = this.actors[h.i]; ui.pop(t.x, t.y - 74, 'heart', '+' + h.n, C.teal) }
     const own = out.got.filter(([k]) => !['sword', 'pierce', 'shield', 'die'].includes(k)); own.forEach(([k, n], j) => ui.pop(a.x + 12, a.y - 74 - j * 16, k, k === 'bag' ? `${n} 돌아옴` : '+' + n, C.teal))
-    a.frame = null; a.dx = a.dy = 0; ui.refresh()
+    a.frame = null; a.flip = false; a.dx = a.dy = 0; ui.refresh()
     if (out.win) return this.won()
     await ui.wait(out.heals.length || own.length ? 380 : 160); return this.next()
   }
   burst(x, y, art) { const { ui } = this, im = big(ui, art, 0, 0); ui.fx.add(im); const c = Math.round(x) - (im.width >> 1); ui.anim(420, p => im.setPosition(c, Math.round(y - im.height / 2 - 14 * Math.min(1, p * 3))).setVisible(p < 0.75 || Math.floor(p * 40) % 2 === 0)).then(() => im.destroy()) }
   spark(x, y) { const { ui } = this; for (let k = 0; k < 5; k++) { const a = k * 1.26, s = ui.add.image(0, 0, 'sparkle', 0).setOrigin(0); ui.fx.add(s); ui.anim(300, p => s.setFrame(Math.min(3, Math.floor(p * 4))).setPosition(Math.round(x + Math.cos(a) * 34 * p) - 8, Math.round(y + Math.sin(a) * 26 * p) - 8)).then(() => s.destroy()) } }
   async shoot(x, y, art) {
-    const { ui } = this, tx = this.foe.x - 10, ty = this.foe.y - 34, im = art ? big(ui, art, 0, 0) : ui.add.image(0, 0, 'sparkle', 1).setOrigin(0); ui.fx.add(im); tone(900, { to: 500, len: 0.12, type: 'triangle' })
+    const { ui } = this, tx = this.foe.x, ty = this.foe.y - 30, im = art ? big(ui, art, 0, 0) : ui.add.image(0, 0, 'sparkle', 1).setOrigin(0); ui.fx.add(im); tone(900, { to: 500, len: 0.12, type: 'triangle' })
     await ui.anim(190, p => im.setPosition(Math.round(x + (tx - x) * p) - (im.width >> 1), Math.round(y + (ty - y) * p) - (im.height >> 1))); im.destroy()
   }
 
@@ -172,9 +179,9 @@ export default class Battle {
   async foeTurn() {
     const { G, ui, b } = this, f = this.foe, out = G.foeAct(), rush = ['atk', 'multi'].includes(out.t) && !out.dodge
     const at = i => this.actors[i]
-    if (out.dodge) { f.frame = 2; noise({ f: 700, len: 0.12, vol: 0.2 }); await ui.anim(300, p => { f.dx = -46 * Math.sin(p * Math.PI) }); for (const a of this.actors) if (G.alive(a.i)) ui.pop(a.x, a.y - 74, 'ok', '휙', C.teal); f.frame = 0 }
+    if (out.dodge) { f.frame = 2; noise({ f: 700, len: 0.12, vol: 0.2 }); await ui.anim(300, p => { f.dy = 40 * Math.sin(p * Math.PI) }); for (const a of this.actors) if (G.alive(a.i)) ui.pop(a.x, a.y - 74, 'ok', '휙', C.teal); f.frame = 0 }
     else if (rush) for (const h of out.hits) {
-      const a = at(h.i), dx = a.x + 40 - f.x, dy = a.y - f.y; f.frame = 2
+      const a = at(h.i), dx = a.wx - f.wx, dy = a.wy - 22 - f.wy; f.frame = 2; this.arena.hit(Math.sign(Math.round(dx / 40)))
       await ui.anim(200, p => { f.dx = dx * p * p; f.dy = dy * p * p }); this.wound(h); ui.refresh()
       await ui.anim(210, p => { f.dx = dx * (1 - p); f.dy = dy * (1 - p); a.dx = h.n ? [-4, 3, -2, 0][Math.floor(p * 3.9)] : 0 }); a.dx = 0; f.frame = 0; await ui.wait(60)
     } else if (out.t === 'aoe') {
@@ -218,67 +225,78 @@ export default class Battle {
 
   // ---------- 그리기 ----------
   draw() {
-    const { ui, G, b } = this, { w, h } = screen, dy = h - DOCK_H, back = ui.put('back'), front = ui.put('front'), live = !b.over && G.run.battle
-    this.strip(back, w)
-    if (live) { this.tell(back); this.foeBar(back) }
-    if (b.block > 0) { const x = 6, y = this.floor + 8; back(nine(ui, 'panel', 0, x, y, 54, 28), icon(ui, 'shield', x + 6, y + 6), text(ui, x + 25, y + 8, String(b.block), { f: 'g14b', color: C.teal })) }
-    const cur = typeof this.cur === 'number' ? this.cur : null, it = live ? G.intent() : null
-    if (cur != null) { const a = this.actors[cur]; back(pointer(ui).setPosition(a.x, a.y - 74)) }
-    const pick = this.phase === 'pick', roll = this.phase === 'roll' && !ui.busy
-    if (!pick) back(nine(ui, 'panel', 0, 0, dy + 64, w, DOCK_H - 64))
+    const { ui, G, b, L } = this, { w } = screen, dy = L.dy, back = ui.put('back'), front = ui.put('front'), live = !b.over && !!G.run.battle, pick = this.phase === 'pick', roll = this.phase === 'roll' && !ui.busy
+    const cur = typeof this.cur === 'number' ? this.cur : null, it = live ? G.intent() : null; this.aim = it ? it.targets : []; this.anyAim = !!it?.any; this.tags = []
+    // 위 막대: 차례 수, 도망, 설정
+    back(nine(ui, 'panel', 0, 0, 0, w, TOP), icon(ui, this.boss ? 'skull' : 'sword', 9, 11), text(ui, 29, 12, `${Math.max(1, b.ctb.n)}번째 차례`, { f: 'g11b' }))
+    ui.button(front, w - 41, 3, 36, 32, '', { icon: 'gear', id: 'gear', name: '설정', tap: () => { if (!ui.busy) ui.settings() } })
+    ui.button(front, w - 113, 3, 68, 32, '도망', { icon: 'boot', off: !roll, id: 'flee', name: '도망치기', tint: 0xffa09a, tap: () => this.flee() })
+    this.actors.forEach(a => this.life(back, a, cur === a.i && !pick))
+    if (live) { this.tell(back, it); this.foeInfo(back) }
+    if (b.block > 0) back(this.pill(3, TOP + 4, b.block > 9 ? 48 : 40, 24, 0x14283a, 0x4fd0bd), icon(ui, 'shield', 7, TOP + 8), text(ui, 26, TOP + 10, String(b.block), { f: 'g14b', color: C.teal }))
+    this.strip(back, front, live, roll, it)
+    if (L.strip) drawStrip(ui, cur ?? G.run.lead, L.strip.y, L.strip.h, [['boot', String(G.speedOf(cur ?? G.run.lead)), C.teal], ['sword', '+' + G.atkOf(cur ?? G.run.lead)]])
     if (pick) this.choices(back, front, dy)
     else ui.placeDial(dy, { i: cur ?? G.run.lead, special: HEROES[G.P(cur ?? G.run.lead).id].sp, off: !roll, roll: p => this.roll(p) })
     drawCards(ui, { picked: cur, aim: it && !it.any ? it.targets : [] })
-    if (!pick) {
-      drawItems(ui, dy - 6, { off: ui.busy, roll, potion: () => this.potion() })
-      ui.button(front, w - 62, dy - 46, 58, 34, '도망', { icon: 'boot', off: !roll, id: 'flee', name: '도망치기', f: 'g11', tap: () => this.flee() })
-      ui.button(front, w - 124, dy - 46, 58, 34, '넘김', { icon: 'right', off: !roll, id: 'pass', name: '차례 넘기기', f: 'g11', tap: () => this.pass() })
-      if (cur != null) this.chain(back, cur, dy)
-    }
+    if (!pick) { drawItems(ui, dy + 2, { off: ui.busy, roll, potion: () => this.potion() }); if (cur != null) this.chain(back, cur, dy) }
   }
-  // 위: 앞으로의 차례. 맨 왼쪽이 지금
-  strip(add, w) {
-    const { ui, G, b } = this, live = !b.over && G.run.battle, list = live ? G.forecast(7) : [], it = live ? G.intent() : null
-    add(nine(ui, 'panel', 0, 0, 0, w, TOP)); let x = 6, told = false
+  pill(x, y, w, h, fill, line) { const g = this.ui.add.graphics(); g.fillStyle(C.ink).fillRect(x + 1, y, w - 2, h).fillRect(x, y + 1, w, h - 2).fillStyle(line).fillRect(x + 2, y + 1, w - 4, h - 2).fillRect(x + 1, y + 2, w - 2, h - 4).fillStyle(fill).fillRect(x + 2, y + 2, w - 4, h - 4); return g }
+  // 몸에 붙는 작은 체력 막대. 가운데가 0
+  gauge(y, w, ratio, foe) { const g = this.ui.add.graphics(), x = -(w >> 1), n = Math.round((w - 4) * Math.max(0, Math.min(1, ratio))), c = foe ? [0xff5a5a, 0xffb8b0, 0xb8303a] : ratio <= 0.3 ? [0xff5a4a, 0xffb0a0, 0xb8302a] : [0x56d36a, 0xb8f8a8, 0x2f9a4a]; g.fillStyle(C.ink).fillRect(x, y, w, 8).fillStyle(0x2a1a24).fillRect(x + 1, y + 1, w - 2, 6); if (n > 0 || ratio > 0) g.fillStyle(c[0]).fillRect(x + 2, y + 2, Math.max(1, n), 4).fillStyle(c[1]).fillRect(x + 2, y + 2, Math.max(1, n), 1).fillStyle(c[2]).fillRect(x + 2, y + 5, Math.max(1, n), 1); return g }
+  life(add, a, now) {
+    const { ui, G } = this, p = G.P(a.i), box = ui.add.container(a.x, 0); box.add(this.gauge(a.y + 6, 50, p.hp / G.stat(p.id).hp)); if (now) box.add(pointer(ui).setPosition(0, a.y - 74)); add(box); this.tags.push([box, a])
+  }
+  // 적 머리 위: 다음에 할 일을 그림과 숫자로, 노리는 동료는 얼굴로
+  tell(add, it) {
+    const { ui, G, foe } = this, n = it.v == null ? '' : it.n > 1 ? `${it.v}×${it.n}` : String(it.v), nw = n ? measure(ui, 'g14b', n) + 5 : 0, one = !it.any && it.t !== 'aoe' && it.targets.length ? G.P(it.targets[0]).id : null, who = one ? 46 : it.any || it.t === 'aoe' ? 38 : 0
+    const good = it.t === 'guard' || it.t === 'heal', pw = 28 + nw + who, head = foe.y - foe.height, room = head - TOP >= 48, y = room ? head - 46 : TOP + 4, x = -(pw >> 1), box = ui.add.container(foe.x, 0)
+    if (room) box.add(this.gauge(head - 12, 58, this.b.hp / this.b.max, true))
+    box.add([this.pill(x, y, pw, 30, good ? 0x10303a : 0x2c1428, good ? 0x4fd0bd : 0xd05a5a), icon(ui, MARK[it.t], x + 7, y + 7)]); if (n) box.add(text(ui, x + 26, y + 8, n, { f: 'g14b', color: good ? C.teal : 0xffb0a0 }))
+    if (who) box.add(icon(ui, 'right', x + 24 + nw, y + 7)); if (one) box.add(face(ui, one, x + 39 + nw, y + 3, 28, 24)); else if (who) box.add(icon(ui, it.any ? 'dice' : 'team', x + 41 + nw, y + 7))
+    add(box); this.tags.push([box, foe])
+  }
+  // 무대 아래: 적의 이름, 긴 체력 막대, 행동까지 남은 차례
+  foeInfo(add) {
+    const { ui, G, b, L } = this, { w } = screen, y = L.info, x = 12, bw = w - 24, g = ui.add.graphics(), name = ENEMY[b.kind].name, hp = `${b.hp}/${b.max}`, fill = Math.round((bw - 2) * Math.max(0, b.hp / b.max)), eta = G.forecast(9).findIndex(t => t.who === 'foe')
+    add(g, text(ui, x, y + 4, name, { f: 'g14b', color: C.white })); let nx = x + measure(ui, 'g14b', name) + 7
+    if (this.boss) { add(icon(ui, 'skull', nx, y + 3)); nx += 20 } if (b.shield) { add(icon(ui, 'shield', nx, y + 3), text(ui, nx + 18, y + 4, String(b.shield), { f: 'g14b', color: C.teal })); nx += 40 }
+    const hw = measure(ui, 'g14b', hp); add(text(ui, x + bw - hw, y + 4, hp, { f: 'g14b', color: C.white }))
+    // 행동 순서까지: 0이면 지금
+    const ew = 46, ex = x + bw - hw - ew - 8; if (eta >= 0) add(icon(ui, 'turn', ex, y + 3), text(ui, ex + 18, y + 6, eta ? `${eta}` : '지금', { f: 'g11b', color: eta <= 1 ? C.red : C.mist }))
+    g.fillStyle(C.ink).fillRect(x, y + 21, bw, 10).fillStyle(0x3a1c2a).fillRect(x + 1, y + 22, bw - 2, 8).fillStyle(0xf0705f).fillRect(x + 1, y + 22, fill, 8).fillStyle(0xffb39c).fillRect(x + 1, y + 22, fill, 2).fillStyle(0xb8403f).fillRect(x + 1, y + 28, fill, 2)
+    const step = b.max <= 40 ? 1 : 5; g.fillStyle(0x7e2a34); for (let k = step; k < b.max; k += step) { const t = x + 1 + Math.round((bw - 2) * k / b.max); if (t < x + fill) g.fillRect(t, y + 23, 1, 6) }
+    const c = b.ctb, st = Math.max(1, c.cur === 'foe' ? 1 : c.foe - c.now), full = G.stepOf('foe'), r = c.cur === 'foe' ? 1 : Math.max(0, Math.min(1, 1 - st / full)); g.fillStyle(C.ink).fillRect(x, y + 33, bw, 5).fillStyle(0x16323e).fillRect(x + 1, y + 34, bw - 2, 3).fillStyle(0x4fd0bd).fillRect(x + 1, y + 34, Math.round((bw - 2) * r), 3)
+  }
+  // 앞으로의 차례. 맨 왼쪽이 지금
+  strip(add, front, live, roll, it) {
+    const { ui, G, b, L } = this, { w } = screen, y0 = L.order, H = L.bh - 4, list = live ? G.forecast(7) : [], end = w - 62; let x = 5, told = false
     list.forEach((t, k) => {
-      const foe = t.who === 'foe', now = k === 0, bw = now ? 46 : 36, bh = now ? 38 : 32, y = (TOP - bh) >> 1; if (x + bw > w - 46) return
-      add(nine(ui, 'panel', now ? 3 : 2, x, y, bw, bh))
-      const g = ui.add.graphics(); g.fillStyle(foe ? 0x5b2436 : 0x213352).fillRect(x + 4, y + 4, bw - 8, bh - 8); add(g)
-      const key = foe ? b.kind : G.P(t.who).id, f = face(ui, key, x + 4, y + 4, bw - 8, bh - 8); if (t.skip) f.setTint(0x8fc7ff); add(f)
-      if (foe && !told && it) { told = true; add(icon(ui, MARK[it.t], x + bw - 14, y + bh - 14)) }
-      if (t.skip) add(icon(ui, 'snow', x + bw - 14, y - 2))
-      x += bw + 3
+      const foe = t.who === 'foe', now = k === 0, bw = now ? H + 6 : H - 6, bh = now ? H : H - 8, y = y0 + (now ? 0 : 6); if (x + bw > end) return
+      const g = ui.add.graphics(); add(g); if (k) { g.fillStyle(C.amber); for (let j = 0; j < 4; j++) g.fillRect(x + (j < 2 ? j : 3 - j) * 1, y + (bh >> 1) - 2 + j, 2, 1); x += 6 }
+      add(nine(ui, 'panel', now ? 3 : 2, x, y, bw, bh)); const q = ui.add.graphics(); q.fillStyle(foe ? 0x5b2436 : now ? 0x3a3550 : 0x213352).fillRect(x + 4, y + 4, bw - 8, bh - 8); add(q)
+      const f = face(ui, foe ? b.kind : G.P(t.who).id, x + 4, y + 4, Math.min(40, bw - 8), Math.min(34, bh - 8)); if (now && bw - 8 > 40) f.x += (bw - 48) >> 1; if (now) f.y += Math.max(0, (bh - 8 - 34) >> 1); if (t.skip) f.setTint(0x8fc7ff); add(f)
+      if (foe && !told && it) { told = true; add(icon(ui, MARK[it.t], x + bw - 14, y - 4)) }
+      if (t.skip) add(icon(ui, 'snow', x + bw - 14, y - 4))
+      x += bw + 2
     })
-    ui.button(add, w - 41, 7, 36, 32, '', { icon: 'gear', id: 'gear', name: '설정', tap: () => { if (!ui.busy) ui.settings() } })
-  }
-  // 적 머리 위: 다음에 할 일을 큰 그림과 숫자로
-  tell(add) {
-    const { ui, G, foe } = this, it = G.intent(), n = it.v == null ? '' : it.n > 1 ? `${it.v}×${it.n}` : String(it.v), nw = n ? measure(ui, 'g14b', n) : 0, heads = it.any ? [] : it.targets.slice(0, 3), all = it.t === 'aoe'
-    const pw = 58 + (n ? nw + 6 : 0) + (heads.length && !all ? 34 : all || it.any ? 22 : 0), y = Math.max(TOP + 2, foe.y - foe.height - 60), x = Math.max(4, Math.min(screen.w - pw - 4, foe.x - (pw >> 1)))
-    add(nine(ui, 'panel', 0, x, y, pw, 52), big(ui, TELL[it.t], x + 28, y + 26))
-    if (n) add(text(ui, x + 54, y + 19, n, { f: 'g14b', color: it.t === 'guard' || it.t === 'heal' ? C.teal : C.red }))
-    if (all) add(icon(ui, 'team', x + pw - 24, y + 17)); else if (it.any) add(icon(ui, 'dice', x + pw - 24, y + 17)); else if (heads.length) add(face(ui, G.P(heads[0]).id, x + pw - 38, y + 10, 32, 32))
-  }
-  foeBar(add) {
-    const { ui, b, foe } = this, w = this.boss ? 130 : 104, x = Math.min(screen.w - w - 6, foe.x - (w >> 1)), y = foe.y + 10 + foe.low
-    add(nine(ui, 'panel', 0, x - 4, y - 3, w + 8, 30), icon(ui, 'heart', x, y + 4), bar(ui, 1, x + 18, y + 8, w - 20, b.hp / b.max), text(ui, x + 18, y + 6, `${b.hp}/${b.max}`, { f: 'g9', color: C.white, align: 0.5, w: w - 20 }))
-    if (b.shield) add(nine(ui, 'panel', 0, x - 4, y + 25, 50, 26), icon(ui, 'shield', x + 2, y + 30), text(ui, x + 21, y + 32, String(b.shield), { f: 'g14b', color: C.mist }))
+    ui.button(front, w - 58, y0 + 7, 54, 36, '넘김', { icon: null, off: !roll, id: 'pass', name: '차례 넘기기', f: 'g11b', tap: () => this.pass() })
   }
   // 앞사람이 남긴 연계
   chain(add, i, dy) {
     const { ui, G } = this, g = G.incoming(i); if (!g) return
-    const w = 82, x = (screen.w - w) >> 1, y = dy - 22, n = g.dmg ? ['sword', '+' + g.dmg] : g.block ? ['shield', '+' + g.block] : g.mp ? ['mana', '+' + g.mp] : g.hp ? ['heart', '+' + g.hp] : g.refund ? ['bag', '+1'] : g.die ? ['dice', '+1'] : ['turn', '느리게']
+    const w = 82, x = (screen.w - w) >> 1, y = dy - GAP + 1, n = g.dmg ? ['sword', '+' + g.dmg] : g.block ? ['shield', '+' + g.block] : g.mp ? ['mana', '+' + g.mp] : g.hp ? ['heart', '+' + g.hp] : g.refund ? ['bag', '+1'] : g.die ? ['dice', '+1'] : ['turn', '느리게']
     add(nine(ui, 'panel', 0, x, y, w, 30), face(ui, G.P(g.from).id, x + 4, y + 3, 24, 24), icon(ui, 'link', x + 27, y + 7), icon(ui, n[0], x + 43, y + 7), text(ui, x + 60, y + 10, n[1], { f: 'g9', color: C.teal }))
   }
   // 굴린 뒤: 행동 카드. 위의 주사위를 조각칼로 다듬을 수 있다
   choices(back, front, dy) {
-    const { ui, G } = this, { w } = screen, r = this.b.roll, i = r.i, id = G.P(i).id, list = G.actions(i), gap = 4, cw = Math.min(92, Math.floor((w - 8 - gap * (list.length - 1)) / list.length)), ch = 112, x0 = (w - cw * list.length - gap * (list.length - 1)) >> 1, cy = screen.h - CARD_H - ch - 10, ty = cy - 46, cx = w >> 1
+    const { ui, G } = this, { w } = screen, r = this.b.roll, i = r.i, id = G.P(i).id, list = G.actions(i), gap = 4, cw = Math.min(92, Math.floor((w - 8 - gap * (list.length - 1)) / list.length)), ch = 112, x0 = (w - cw * list.length - gap * (list.length - 1)) >> 1, cy = screen.h - CARD_H - ch - 10, ty = cy - 44, cx = w >> 1
     back(nine(ui, 'panel', 0, 0, cy - 6, w, screen.h - cy + 6))
     back(ui.add.image(cx - 24, ty, 'die', Math.min(6, r.v) - 1).setOrigin(0).setTint(r.star ? 0xc9a2ff : 0xffffff)); if (r.v > 6) back(text(ui, cx + 26, ty + 30, '=' + r.v, { f: 'g14b', color: C.gold }))
     if (G.meta.items.knife) {
       ui.button(front, cx - 70, ty + 4, 40, 36, '-1', { icon: 'knife', off: r.v < 2, id: 'less', name: '조각칼로 1 낮추기', tap: () => this.carve(-1), f: 'g9' }); ui.button(front, cx + (r.v > 6 ? 50 : 30), ty + 4, 40, 36, '+1', { icon: 'knife', off: r.v > 6, id: 'more', name: '조각칼로 1 올리기', tap: () => this.carve(1), f: 'g9' })
     }
-    if (G.meta.items.knife) front(text(ui, cx - 70, ty - 8, '×' + G.meta.items.knife, { f: 'g9' }))
+    if (G.meta.items.knife) front(text(ui, cx + (r.v > 6 ? 93 : 73), ty + 18, '×' + G.meta.items.knife, { f: 'g9' }))
     list.forEach((a, k) => {
       const x = x0 + k * (cw + gap), on = a.ok, art = a.type === 'mana' ? SPELL_ART[id] || 'focus' : a.type, name = a.type === 'mana' ? NAME.mana[id] || '집중' : NAME[a.type], im = big(ui, art, x + (cw >> 1), cy + 30)
       const img = nine(ui, 'panel', on ? (a.special || a.type === 'mana' ? 3 : 2) : 0, x, cy, cw, ch); back(img, im); if (!on) im.setTint(0x4c5a78)

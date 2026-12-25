@@ -10,7 +10,7 @@ import Jobs from '../ui/jobs.js'
 import { pebble, tick } from '../sound.js'
 
 const T = 64
-const MEMORY = 0x8291b8, OUTER = 0xd6d6d6
+const MEMORY = 0x8291b8
 const OBJ = { T: 0, X: 1, W: 2, '?': 3, '*': 4, N: 5, $: 6, '+': 7, E: 8, B: 9, R: 10 }
 // 지역마다 지형 그림이 놓인 자리. 그 지역에 없는 지형은 다른 지역 그림을 빌린다
 const TERRAIN = {
@@ -31,25 +31,29 @@ export default class Board extends Phaser.Scene {
   constructor() { super('board') }
   create() {
     this.jobs = new Jobs(); this.foes = new Map(); this.dir = 'e'; this.clock = 0; this.walking = false; this.manual = false; this.pan = 0
-    this.inset = { top: 40, bottom: 150 } // 위아래 화면에 가려지는 높이
+    this.view = { x: 0, y: 40, w: 320, h: 300 } // 판이 보이는 액자 안쪽
     const layer = d => this.add.container(0, 0).setDepth(d)
     this.ground = layer(0); this.marks = layer(1); this.units = layer(2); this.fx = layer(3)
     const t = this.textures.createCanvas('shadow', 36, 10), g = t.getContext(); g.fillStyle = 'rgba(17,15,33,.45)'
     ;[[10, 16], [5, 26], [2, 32], [0, 36], [0, 36], [0, 36], [0, 36], [2, 32], [5, 26], [10, 16]].forEach(([x, w], y) => g.fillRect(x, y, w, 1)); t.refresh()
+    // 지금 움직이는 동료의 발밑 고리: 1도트 금선
+    const a = this.textures.createCanvas('aura', 52, 17), q = a.getContext(), put = (x, y, c) => { q.fillStyle = c; q.fillRect(x, y, 1, 1) }, ring = (x, y) => Math.hypot((x - 25.5) / 26, (y - 8) / 8.5)
+    for (let y = 0; y < 17; y++) for (let x = 0; x < 52; x++) { const d = ring(x, y); if (d >= 1) continue; const rim = ring(x - 1, y) >= 1 || ring(x + 1, y) >= 1 || ring(x, y - 1) >= 1 || ring(x, y + 1) >= 1; put(x, y, rim ? (y > 8 ? '#ffe08a' : '#c9a24a') : 'rgba(17,15,33,.42)') } a.refresh()
     this.fit(); this.game.events.on('refit', this.fit, this)
   }
   fit() {
     const s = screen, cam = this.cameras.main
-    cam.setOrigin(0, 0).setZoom(s.S).setViewport(s.x * s.S, s.y * s.S, s.w * s.S, s.h * s.S)
+    const v = this.view; cam.setOrigin(0, 0).setZoom(s.S).setViewport((s.x + v.x) * s.S, (s.y + v.y) * s.S, v.w * s.S, v.h * s.S)
     if (this.G?.run && this.scene.isVisible()) this.recenter(true)
   }
+  setView(v) { this.view = v; this.fit() }
   // 판을 새로 그린다. fresh: 새 층이라 걷던 방향을 잊는다
   begin(fresh) {
     const r = this.G.run; this.zone = STAGES[r.stage].k; this.sheet = 'f-' + ZONES[this.zone].id; this.jobs.list = []; this.walking = false
     if (fresh) { this.rescued = false; this.dir = 'e' }
     if (!this.known || fresh) this.known = new Set((r.map.spots || []).filter(s => r.seen[s.id]).map(s => s.id))
     this.units.removeAll(true); this.fx.removeAll(true); this.foes.clear(); this.fox = null
-    this.heroShadow = this.add.image(0, 0, 'shadow').setOrigin(0); this.hero = this.add.sprite(0, 0, this.lead(), 0).setOrigin(0)
+    this.heroShadow = this.add.image(0, 0, 'aura').setOrigin(0); this.hero = this.add.sprite(0, 0, this.lead(), 0).setOrigin(0)
     this.units.add([this.heroShadow, this.hero])
     this.placeHero(...this.xy(this.G.run.pos)); this.redraw(); this.recenter(true); this.stand()
   }
@@ -86,7 +90,7 @@ export default class Board extends Phaser.Scene {
       const px = x * T, py = y * T
       if (!playable(x, y)) {
         const far = x < -1 || y < -1 || x > n || y > n
-        put(F, 4 + Math.floor(iHash(x + 19, y + 37, Z) * 4), px, py, x < 0 || y < 0 || x >= n || y >= n ? OUTER : 0)
+        put(F, 4 + Math.floor(iHash(x + 19, y + 37, Z) * 4), px, py)
         if (playable(x, y - 1)) { put(F, 11, px, py, seen(x, y - 1) ? 0 : 0xa8adc0); continue }
         if (far || deco.has(`${x - 1},${y}`) || deco.has(`${x},${y - 1}`) || iHash(x + 71, y + 13, Z + 17) >= 0.26) continue
         put(F, 8 + Math.floor(iHash(x + 101, y + 29, Z + 5) * 3), px, py); deco.add(`${x},${y}`)
@@ -107,10 +111,11 @@ export default class Board extends Phaser.Scene {
         }
         if (r.mode === 'story' && r.map.spots?.some(s => s.id === id) && cur === '.') put('icons2', 7, px + 24, py + 24, tint)
       }
-      // 판 가장자리
-      if (!playable(x, y - 1)) edge.fillStyle(0xe8cf8e, 0.5).fillRect(px, py, T, 2)
-      if (!playable(x - 1, y)) edge.fillStyle(0xe8cf8e, 0.32).fillRect(px, py, 2, T)
-      if (!playable(x + 1, y)) edge.fillStyle(C.ink, 0.6).fillRect(px + T - 2, py, 2, T)
+      // 판 가장자리: 1도트 선
+      if (!seen(x, y)) continue
+      if (!playable(x, y - 1)) edge.fillStyle(0xe8cf8e, 0.6).fillRect(px, py, T, 1)
+      if (!playable(x - 1, y)) edge.fillStyle(0xe8cf8e, 0.4).fillRect(px, py, 1, T)
+      if (!playable(x + 1, y)) edge.fillStyle(C.ink, 0.7).fillRect(px + T - 1, py, 1, T)
     }
     out.add([...fringe, edge])
     this.drawFoes(); this.drawFox(); this.drawRoute()
@@ -137,7 +142,7 @@ export default class Board extends Phaser.Scene {
   }
 
   // ---------- 캐릭터 ----------
-  placeHero(x, y) { this.heroX = x; this.heroY = y; this.hero.setPosition(x, y - 6).order = y + 1; this.heroShadow.setPosition(x + 14, y + 47).order = -1; this.units.sort('order') }
+  placeHero(x, y) { this.heroX = x; this.heroY = y; this.hero.setPosition(x, y - 6).order = y + 1; this.heroShadow.setPosition(x + 6, y + 44).order = -1; this.units.sort('order') }
   async walkTo(id) {
     const [x0, y0] = [this.heroX, this.heroY], [x1, y1] = this.xy(id), S = this.hero, cam = this.cameras.main
     this.dir = x1 > x0 ? 'e' : x1 < x0 ? 'w' : y1 < y0 ? 'n' : 's'
@@ -188,7 +193,7 @@ export default class Board extends Phaser.Scene {
     const { G } = this, r = G.run, n = r.map.n
     const free = neighbors(n, r.pos).filter(i => r.lit[i] && r.map.t[i] !== ' ' && !G.enemyAt(i)), side = free.filter(i => Math.floor(i / n) === Math.floor(r.pos / n))
     const from = side.length ? side : free.length ? free : [r.pos], at = from[Math.floor(Math.random() * from.length)], [cx, cy] = this.xy(at)
-    const tx = cx + 32, ty = cy + 36, cam = this.cameras.main, sx = cam.scrollX + screen.w / 2, sy = cam.scrollY + screen.h - 90
+    const tx = cx + 32, ty = cy + 36, cam = this.cameras.main, sx = cam.scrollX + this.view.w / 2, sy = cam.scrollY + this.view.h + 30
     const shadow = this.add.image(0, 0, 'shadow').setOrigin(0), die = this.add.image(0, 0, 'die', 6).setOrigin(0); if (star) die.setTint(0xc9a2ff)
     this.fx.add([shadow, die])
     const hits = [0.42, 0.7, 0.88, 1], peak = [120, 24, 7, 1]; let hit = 0
@@ -224,11 +229,10 @@ export default class Board extends Phaser.Scene {
 
   // ---------- 카메라 ----------
   bounds() {
-    const { top, bottom } = this.inset, size = (this.G.N() + 2) * T, rh = screen.h - top - bottom
-    const mx = -T - (screen.w - size) / 2, my = -T - top - (rh - size) / 2
-    return { bx: size > screen.w ? [-T, size - T - screen.w] : [mx, mx], by: size > rh ? [-T - top, size - T - screen.h + bottom] : [my, my], rh, top }
+    const { w, h } = this.view, size = (this.G.N() + 2) * T, mx = -T - (w - size) / 2, my = -T - (h - size) / 2
+    return { bx: size > w ? [-T, size - T - w] : [mx, mx], by: size > h ? [-T, size - T - h] : [my, my] }
   }
-  target(id) { const { bx, by, rh, top } = this.bounds(), [x, y] = this.xy(id); return [clamp(x + 32 - screen.w / 2, ...bx), clamp(y + 32 - top - rh / 2, ...by)] }
+  target(id) { const { bx, by } = this.bounds(), { w, h } = this.view, [x, y] = this.xy(id); return [clamp(x + 32 - w / 2, ...bx), clamp(y + 32 - h / 2, ...by)] }
   look(x, y) { const { bx, by } = this.bounds(); this.cameras.main.setScroll(Math.round(clamp(x, ...bx)), Math.round(clamp(y, ...by))) }
   recenter(now) {
     const [x, y] = this.target(this.G.run.pos), c = this.cameras.main, x0 = c.scrollX, y0 = c.scrollY
@@ -239,8 +243,8 @@ export default class Board extends Phaser.Scene {
   offCenter() { const [x, y] = this.target(this.G.run.pos), c = this.cameras.main; return Math.hypot(x - c.scrollX, y - c.scrollY) > T / 2 }
   // 틀 안 좌표 ↔ 칸
   cellAt(fx, fy) {
-    const c = this.cameras.main, n = this.G.N(), x = Math.floor((fx + c.scrollX) / T), y = Math.floor((fy + c.scrollY) / T)
+    const c = this.cameras.main, v = this.view, n = this.G.N(), x = Math.floor((fx - v.x + c.scrollX) / T), y = Math.floor((fy - v.y + c.scrollY) / T)
     return x >= 0 && y >= 0 && x < n && y < n ? y * n + x : -1
   }
-  frameXY(id) { const [x, y] = this.xy(id), c = this.cameras.main; return [x - c.scrollX, y - c.scrollY] }
+  frameXY(id) { const [x, y] = this.xy(id), c = this.cameras.main, v = this.view; return [x - c.scrollX + v.x, y - c.scrollY + v.y] }
 }

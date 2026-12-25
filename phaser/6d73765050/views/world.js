@@ -1,6 +1,6 @@
 // 세계 지도: 지역 칸 그림을 그대로 깔고, 길과 스테이지를 놓는다. 위아래로 끌어 움직인다.
 import { HEROES, ENEMY, STAGES, ZONES } from '../core/data.js'
-import { isOpen, nextStage, joinOf } from '../core/meta.js'
+import { freeOpen, isOpen, nextStage, joinOf } from '../core/meta.js'
 import { MAPS } from '../core/maps.js'
 import { CLUES } from '../core/story.js'
 import { screen } from '../ui/screen.js'
@@ -93,16 +93,17 @@ export default class World {
     let nx = Math.max(x + 8, w - 130), ny = by + 2
     for (const [kind, a, b] of notes) {
       if (kind === 'rule') { back(big(ui, a, nx + 20, ny + 44), text(ui, nx - 18, ny + 72, b, { f: 'g9', color: C.cream, align: 0.5, w: 76 })) ; nx += 62 }
-      else { back(ui.add.image(nx - 4, by + 12, a, 0).setOrigin(0).setTint(0x31416a), icon(ui, 'heart', nx + 44, by + 10)) }
+      else { back(ui.add.image(nx - 4, by + 12, a, 0).setOrigin(0).setTint(0x31416a), icon(ui, 'heart', nx + 60 > w - 48 ? nx - 6 : nx + 44, by + 10)) }
     }
     const ry = y + 112; back(icon(ui, 'star', 16, ry), text(ui, 35, ry + 2, String(s.fl.reduce((n, f) => n + (f.need || (f.n >= 11 ? 3 : 2)), 0) + (s.rule === 'stars' ? 1 : 0)), { f: 'g11b' }), icon(ui, 'door', 58, ry), text(ui, 77, ry + 2, s.fl.length > 1 ? s.fl.length + '층' : '1층', { f: 'g11b' }), icon(ui, 'coin', 116, ry), text(ui, 135, ry + 2, '+' + (s.boss ? 15 : ui.meta.clr[id] ? 4 : 8), { f: 'g11b' }))
     if (ui.meta.clr[id]) back(icon(ui, 'ok', 168, ry), text(ui, 187, ry + 2, ui.meta.clr[id] + '번', { f: 'g11b', color: C.teal }))
     const b = y + SHEET - 84
     if (!on) { const need = s.need.filter(n => !ui.meta.clr[n]).join(' · '); back(icon(ui, 'lock', (w >> 1) - 60, b + 12), text(ui, (w >> 1) - 40, b + 14, `${need} 먼저`, { f: 'g11b', color: C.mist })) }
     else {
-      const start = mode => { tick(); ui.go('field', { stage: id, mode }) }, done = ui.meta.done[id], bw = MAPS[id] ? (w - 28) >> 1 : w - 20
-      if (MAPS[id]) ui.button(front, 10, b, bw, 40, '이야기 길', { icon: 'book', primary: !done, id: done ? 'story' : 'go', tap: () => start('story') })
-      ui.button(front, MAPS[id] ? 18 + bw : 10, b, bw, 40, MAPS[id] ? '자유 탐험' : '출발', { icon: MAPS[id] ? 'bag' : 'boot', primary: !MAPS[id] || done, id: !MAPS[id] || done ? 'go' : 'free', tap: () => start('free') })
+      const start = mode => { tick(); ui.go('field', { stage: id, mode }) }, done = ui.meta.done[id], free = freeOpen(ui.meta, id), bw = MAPS[id] && free ? (w - 28) >> 1 : w - 20
+      if (MAPS[id]) ui.button(front, 10, b, bw, 40, '이야기 길', { icon: 'book', primary: !done || !free, id: done && free ? 'story' : 'go', tap: () => start('story') })
+      // 동료를 처음 만나는 곳은 이야기부터. 깨면 자유 탐험이 열린다
+      if (!free) { const nw = measure(ui, 'g11b', '자유 탐험') + 38, nx = (w - nw) >> 1; back(icon(ui, 'lock', nx, b + 53), icon(ui, 'bag', nx + 17, b + 53).setTint(0x7683a0), text(ui, nx + 38, b + 55, '자유 탐험', { f: 'g11b', color: C.mist })) } else ui.button(front, MAPS[id] ? 18 + bw : 10, b, bw, 40, MAPS[id] ? '자유 탐험' : '출발', { icon: MAPS[id] ? 'bag' : 'boot', primary: !MAPS[id] || done, id: !MAPS[id] || done ? 'go' : 'free', tap: () => start('free') })
     }
     const found = CLUES[id] && on ? [0, 1].filter(k => ui.meta.found[id]?.[k]) : null
     if (found) ui.button(front, w - 106, b + 44, 96, 34, `${found.length}/2`, { icon: 'eye', off: !found.length, id: 'clue', name: '찾은 단서', tap: () => { tick(); ui.ask({ tag: title, title: '찾은 단서', w: 320, buttons: [{ label: '덮기', icon: 'book' }], lines: [...found.map(k => CLUES[id][k * 2 + 1]), ...(ui.meta.done[id] ? [CLUES[id][4]] : [])] }) } })

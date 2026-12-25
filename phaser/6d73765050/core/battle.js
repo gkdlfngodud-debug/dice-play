@@ -208,5 +208,5 @@ export default function attachBattle(G, { pick, rnd, random }) {
   }
   // 게이지 빠르기: 별의 인도 연계가 들어오면 아주 느려진다
   const chainSlow = i => !!incoming(i)?.slow
-  Object.assign(G, { battle: B, startBattle, forecast, nextTurn, incoming, setRoll, carve, actions, act, pass, foeAct, intent, loot, endBattle, escape, escapeCost, chainSlow, speedOf: w => speedOf(B(), w), atkOf })
+  Object.assign(G, { battle: B, startBattle, forecast, nextTurn, incoming, setRoll, carve, actions, act, pass, foeAct, intent, loot, endBattle, escape, escapeCost, chainSlow, speedOf: w => speedOf(B(), w), stepOf: w => stepOf(B(), w), atkOf })
 }

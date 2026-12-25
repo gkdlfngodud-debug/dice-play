@@ -45,7 +45,7 @@ export default class Story {
     this.lines = lines.map((l, k) => { const t = text(ui, tx, ty + k * 18, l); t.full = l; back(t); return t }); this.type()
     if (this.shown >= s.length) {
       if (label) ui.button(ui.put('front'), bx + bw - 146, by + boxH - 18, 132, 38, label, { primary: true, id: 'go', tap: () => this.forward() })
-      else { this.cue = icon(ui, 'right', bx + bw - 28, by + boxH - 24); this.cue.home = this.cue.y; back(this.cue) }
+      else { this.cue = icon(ui, 'right', bx + bw - 28, by + boxH - 15); this.cue.home = this.cue.y; back(this.cue) }
     }
     if (this.k) ui.button(ui.put('front'), 6, 6, 40, 32, '', { icon: 'left', id: 'prev', name: '이전 대사', tap: () => { tick(); this.k--; this.shown = 999; ui.refresh() } })
     ui.button(ui.put('front'), w - 46, 6, 40, 32, '', { icon: 'close', id: 'skip', name: '건너뛰기', tap: () => { tick(); this.finish() } })

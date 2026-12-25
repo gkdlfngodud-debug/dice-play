@@ -9,6 +9,9 @@ export const nextStage = meta => Object.keys(STAGES).find(id => isOpen(meta, id)
 // 이 스테이지에서 만나 합류하는 동료
 export const joinOf = id => id === '1-1' ? 'dan' : id === '1-2' ? 'momo' : Object.keys(JOINS).find(h => JOINS[h] === id) || null
 
+// 자유 탐험이 열렸는가. 동료를 처음 만나는 곳은 이야기 길을 깨서 동료가 합류한 뒤에 열린다
+export const freeOpen = (meta, id) => { const h = joinOf(id); return !h || (!!meta.clr[id] && meta.recruits.includes(h)) }
+
 // 스테이지를 깼을 때 보상 → 화면이 그릴 요약
 export function clearStage(G) {
   const { meta, run: r } = G, id = r.stage, s = STAGES[id], first = !meta.clr[id], was = new Set(Object.keys(STAGES).filter(x => isOpen(meta, x))), out = { id, first, boss: !!s.boss, coins: 0, items: [], levels: [] }

@@ -95,11 +95,12 @@ export default class Ui extends Phaser.Scene {
 
   // ---------- 단추 ----------
   // icon: 작은 그림, count: 오른쪽 아래 숫자, on: 켜진 상태
-  button(add, x, y, w, h, label, { primary, off, tap, hold, icon: ic, count, on, f = 'g11b', id, name } = {}) {
+  button(add, x, y, w, h, label, { primary, off, tap, hold, icon: ic, count, on, f = 'g11b', id, name, tint } = {}) {
     const row = primary || on ? 0 : 3, key = k => nineTexture(this, 'button', row + k, w, h), img = nine(this, 'button', row + (off ? 2 : 0), x, y, w, h), parts = []
     const tw = label ? measure(this, f, label) : 0, iw = ic ? 16 : 0, gap = ic && label ? 4 : 0, x0 = x + ((w - tw - iw - gap) >> 1)
     if (ic) parts.push(icon(this, ic, x0, y + ((h - 16) >> 1) - 2).setAlpha(1))
     if (ic && off) parts[0].setTint(0x6c7f9c)
+    if (tint && !off) img.setTint(tint)
     let t = null
     if (label) parts.push(t = text(this, x0 + iw + gap, y + ((h - (f === 'g14b' ? 15 : 12)) >> 1) - 2, label, { f, color: off ? C.mist : primary || on ? C.ink : C.cream, shadow: off || primary || on ? null : C.ink }))
     if (count != null) parts.push(text(this, x + w - 6 - measure(this, 'g9', String(count)), y + h - 17, String(count), { f: 'g9', color: off ? C.mist : on ? C.ink : C.white, shadow: on ? null : C.ink }))
