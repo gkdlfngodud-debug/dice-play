@@ -74,14 +74,14 @@ export const ZONES = [
   { id: 'mountain', name: '천둥 산', foes: ['goat', 'eagle'], boss: 'boss_giant', terrain: { rock: .13, climb: .12, fog: true } },
 ]
 // 스테이지. k=지역, need=먼저 깨야 하는 곳, x·y=세계 지도 위치(%), fl=자유 탐험 층, rule=특별 규칙
-//  gold 동전 많음 / swarm 적 많음 / dark 시야 -1 / stars 별 하나 더 / spring 샘 더
+//  gold 동전 많음 / swarm 적 많음 (calm이 있으면 한 층의 적과 둥지에서 나오는 수를 그만큼으로 묶고 '적이 많아요'를 달지 않는다) / dark 시야 -1 / stars 별 하나 더 / spring 샘 더
 export const STAGES = {
   '0-1': { k: 0, name: '가시덤불', need: [], x: 31, y: 93, tutorial: true, fl: [{ fixed: ['   E   ', '  ,.,  ', ' ,.*., ', '.,#.#,.', '..,.,..', ' $.... ', '   S   '], need: 1, foes: [['jelly', 4, 3]] }] },
   '1-1': { k: 0, name: '돌다리', need: ['0-1'], x: 50, y: 89, fl: [{ fixed: [' *.E ', '$.?.T', '.#.#.', 'T.$.,', ' .S. '], need: 1, foes: [['jelly', 1, 0]] }] },
   '1-2': { k: 0, name: '왕버섯 숲', need: ['1-1'], boss: true, x: 50, y: 80, fl: [{ n: 7, shape: 'diamond' }] },
   '2-1': { k: 1, name: '덩굴 입구', need: ['1-2'], x: 25, y: 66, fl: [{ n: 7, shape: 'square' }] },
   '2-2': { k: 1, name: '가시 덤불길', need: ['2-1'], x: 10, y: 58, fl: [{ n: 9, shape: 'cross' }], ter: { bush: .34 }, rule: 'gold' },
-  '2-3': { k: 1, name: '식인꽃 정원', need: ['2-1'], boss: true, x: 28, y: 51, fl: [{ n: 9, shape: 'cross' }, { n: 9, shape: 'diamond' }], rule: 'swarm' },
+  '2-3': { k: 1, name: '식인꽃 정원', need: ['2-1'], boss: true, x: 28, y: 51, fl: [{ n: 9, shape: 'cross' }, { n: 9, shape: 'diamond' }], rule: 'swarm', calm: { foes: 2, nest: 1 } },
   '3-1': { k: 2, name: '협곡 어귀', need: ['1-2'], x: 75, y: 66, fl: [{ n: 9, shape: 'triangle' }], ter: { gaps: 1 } },
   '3-2': { k: 2, name: '흔들다리 길', need: ['3-1'], x: 90, y: 58, fl: [{ n: 11, shape: 'lightning' }], ter: { gaps: 3 }, rule: 'dark' },
   '3-3': { k: 2, name: '모래벌레 굴', need: ['3-1'], boss: true, x: 72, y: 51, fl: [{ n: 11, shape: 'lightning' }, { n: 11, shape: 'hourglass' }], rule: 'swarm' },

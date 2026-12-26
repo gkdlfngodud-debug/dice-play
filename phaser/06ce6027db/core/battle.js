@@ -12,7 +12,7 @@ const STEP = 840
 export const ATTACKS = ['atk', 'hero', 'smash', 'fire', 'double']
 const LOOT = ['weight', 'knife', 'potion']
 
-export const COMBO = { wait: 2, pair: 3, stepMana: 1, push: 0.5, bossPush: 0.34, foe: [1, 1.9, 2.8], boss: [1, 1.7, 2.3] } // foe·boss: 우리 편이 한·두·세 명일 때 적의 체력 배율. 이어 갈 차례가 생기게 한다
+export const COMBO = { wait: 2, pair: 3, stepMana: 1, push: 0.5, bossPush: 0.34, foe: [1, 1.9, 3.1], boss: [1, 1.7, 2.3], hit: [0, 1, 2] } // foe·boss: 우리 편이 한·두·세 명일 때 적의 체력 배율. 이어 갈 차례가 생기게 한다. hit: 일반 적의 한 번 때리기에 더하는 힘 (여러 번 세게 때리는 얼음늑대·독수리·천둥새는 뺀다)
 
 export default function attachBattle(G, { pick, rnd, random, combo = true }) {
   const B = () => G.run?.battle || null, party = () => G.run.party, { P, stat, alive, aliveList, inParty, heal, hurt } = G
@@ -23,7 +23,8 @@ export default function attachBattle(G, { pick, rnd, random, combo = true }) {
 
   function pickIntent() {
     const b = B(), m = pick(ENEMY[b.kind].moves)
-    b.intent = { ...m, tgt: m.t === 'atk' || m.t === 'freeze' ? pick(aliveList()) : null }
+    const more = b.combo && m.t === 'atk' && !ENEMY[b.kind].boss && !ENEMY[b.kind].moves.some(x => x.t === 'multi' && x.v > 2) ? COMBO.hit[party().length - 1] : 0
+    b.intent = { ...m, ...(more && { v: m.v + more }), tgt: m.t === 'atk' || m.t === 'freeze' ? pick(aliveList()) : null }
   }
   // ret: 이긴 뒤 이어질 일. tile 칸에서 만남 / phase 사건에서 만남(적 차례로) / idle 적이 덮침 / boss
   function startBattle(kind, eid, ret) {

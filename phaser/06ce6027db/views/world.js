@@ -86,7 +86,7 @@ export default class World {
     for (const k of foes) { const im = ui.add.image(x, by + 12, k, 0).setOrigin(0); if (!on) im.setTint(0x222a44); back(ui.add.image(x + 14, by + 67, 'shadow').setOrigin(0), im); x += 58 }
     if (s.boss) { const im = ui.add.image(x + 4, by - 4, z.boss, 0).setOrigin(0); if (!on) im.setTint(0x222a44); back(ui.add.image(x + 26, by + 67, 'shadow').setOrigin(0), im, icon(ui, 'skull', x + 70, by)); x += 90 }
     // 규칙, 층, 만날 동료
-    const notes = [], join = joinOf(id); if (s.rule) notes.push(['rule', ...RULE[s.rule]]); if (join && !ui.meta.recruits.includes(join)) notes.push(['join', join])
+    const notes = [], join = joinOf(id); if (s.rule && !s.calm) notes.push(['rule', ...RULE[s.rule]]); if (join && !ui.meta.recruits.includes(join)) notes.push(['join', join])
     let nx = Math.max(x + 8, w - 130), ny = by + 2
     for (const [kind, a, b] of notes) {
       if (kind === 'rule') { back(big(ui, a, nx + 20, ny + 44), text(ui, nx - 18, ny + 72, b, { f: 'g9', color: C.cream, align: 0.5, w: 76 })) ; nx += 62 }

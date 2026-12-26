@@ -76,7 +76,8 @@ export function createGame({ random = Math.random, meta = newMeta(), combo = tru
   function enterFloor() {
     const r = G.run, { map, foes, foeKinds } = maker.floorOf(r.stage, r.floor, r.mode)
     Object.assign(r, { map, pos: map.start, lead: Math.max(0, r.party.findIndex(p => p.hp > 0)), turn: 0, stars: 0, done: {}, seen: {}, lit: {}, events: [], foeKinds, nextId: 1, battle: null })
-    r.enemies = foes.map(f => ({ id: r.nextId++, kind: f.kind, pos: f.pos, prev: null }))
+    const few = combo && STAGES[r.stage].calm; r.hatched = 0
+    r.enemies = (few ? foes.slice(0, few.foes) : foes).map(f => ({ id: r.nextId++, kind: f.kind, pos: f.pos, prev: null }))
     G.mode = 'idle'; G.mv = null; G.modal = null; G.roll = null
     reveal()
   }
@@ -271,11 +272,12 @@ export function createGame({ random = Math.random, meta = newMeta(), combo = tru
   function spawn() {
     const r = G.run, cap = 2 + Math.floor(N() / 4)
     if (r.turn % 3 !== 0 || r.enemies.length >= cap) return
+    if (combo && (r.hatched || 0) >= (STAGES[r.stage].calm?.nest ?? Infinity)) return // 이 층의 둥지는 비었다
     const d = bfs(N(), r.pos, () => true)
     const nests = r.map.t.map((_, i) => i).filter(i => r.map.t[i] === 'N' && d[i] >= 3 && !enemyAt(i))
     if (!nests.length) return
     const at = pick(nests), kind = pick(r.foeKinds)
-    r.enemies.push({ id: r.nextId++, kind, pos: at, prev: null })
+    r.enemies.push({ id: r.nextId++, kind, pos: at, prev: null }); r.hatched = (r.hatched || 0) + 1
     say(seen(at) ? `둥지에서 ${iga(ENEMY[kind].name)} 나왔어요!` : '어디선가 기척이 느껴져요…')
   }
   function endTurn() { G.mode = 'idle'; if (!G.msg || /걸음|채웠|길/.test(G.msg)) say('굴리기를 길게 눌러 주사위를 굴려요.') }
