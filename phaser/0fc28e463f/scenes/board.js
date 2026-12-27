@@ -13,13 +13,15 @@ const T = 64, H = T / 2, U = 'f-' // 한 칸은 그림 64(도트 32개), 캐릭�
 export const ev = v => Math.round(v / 2) * 2 // 굵은 도트 하나가 2칸이라, 움직이는 것도 모두 짝수 자리에 놓는다
 const MEMORY = 0x8291b8
 const OBJ = { T: 0, X: 1, W: 2, '?': 3, '*': 4, N: 5, $: 6, '+': 7, E: 8, B: 9, R: 10 }
-// 지역마다 지형 그림이 놓인 자리. 그 지역에 없는 지형은 다른 지역 그림을 빌린다
-const TERRAIN = {
-  meadow: { '#': 16, ',': 17, '^': 18, '~': 19 }, jungle: { '#': 16, ',': 17, '^': 18, '~': 19 }, canyon: { '#': 16, '~': 17, '=': 18, ',': 19 },
-  frost: { '#': 16, i: 17, '~': 18, '=': 19 }, lava: { '#': 16, l: 17, '=': 19 }, mountain: { '#': 16, '^': 17, '~': 18, '=': 19 },
+// 돌·덤불·오르막은 지역마다 한 줄씩 있는 'cover'에서(돌과 덤불은 두 모양을 섞는다), 나머지 지형은 지역 그림에서. 그 지역에 없으면 다른 지역 것을 빌린다
+export const COVER = { '#': [0, 2], ',': [2, 2], '^': [4, 1] }
+const TERRAIN = { meadow: { '~': 19 }, jungle: { '~': 19 }, canyon: { '~': 17, '=': 18 }, frost: { i: 17, '~': 18, '=': 19 }, lava: { l: 17, '=': 19 }, mountain: { '~': 18, '=': 19 } }
+const BORROW = { '~': 'canyon', '=': 'canyon', i: 'frost', l: 'lava' }
+export function terrain(zone, ch, h = 0) {
+  if (COVER[ch]) return ['cover', ZONES.findIndex(z => z.id === zone) * 5 + COVER[ch][0] + Math.floor(h * COVER[ch][1])]
+  const from = TERRAIN[zone][ch] != null ? zone : BORROW[ch]
+  return from ? [U + from, TERRAIN[from][ch] + (ch === 'l' ? Math.floor(h * 2) : 0)] : null
 }
-const BORROW = { ',': 'meadow', '^': 'mountain', '~': 'canyon', '=': 'canyon', i: 'frost', l: 'lava' }
-export const terrain = (zone, ch, h = 0) => TERRAIN[zone][ch] != null ? [U + zone, TERRAIN[zone][ch] + (ch === 'l' ? Math.floor(h * 2) : 0)] : BORROW[ch] ? [U + BORROW[ch], TERRAIN[BORROW[ch]][ch]] : null
 const LIFT = 60 // 발이 칸 아래쪽에 닿게 그림을 올리는 높이
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 // HTML판과 같은 식이라 같은 칸에 같은 바닥 무늬가 나온다

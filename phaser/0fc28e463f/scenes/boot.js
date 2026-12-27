@@ -13,7 +13,7 @@ export default class Boot extends Phaser.Scene {
     sheet('marks', 'ui/tiles.png', 64); sheet('die', 'small/die.png', 72); sheet('sparkle', 'small/sparkle.png', 24); sheet('fx', 'small/fx.png', 96); sheet('signs', 'small/signs.png', 48)
     for (const { id } of ZONES) sheet('f-' + id, `field/${id}.png`, 64)
     sheet('f-marks', 'small/marks.png', 64)
-    sheet('object', 'field/objects.png', 64)
+    sheet('object', 'field/objects.png', 64); sheet('cover', 'field/cover.png', 64)
     // 싸움터는 64칸 도트(그림 128), 맵은 48칸 도트(그림 96, 이름 앞에 w-)
     for (const id in HEROES) { sheet(id, `unit/${id}.png`, 128); sheet('w-' + id, `field/${id}.png`, 96) }
     for (const id in ENEMY) sheet(id, `unit/${id}.png`, ENEMY[id].boss ? 160 : 128)
