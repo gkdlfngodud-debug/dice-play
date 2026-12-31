@@ -6,38 +6,38 @@
 <meta name="theme-color" content="#11192e">
 <link rel="icon" href="data:,">
 <title>주사위 원정대 · 새 화면 시험판</title>
-<link rel="modulepreload" href="0fc28e463f/core/battle.js">
-<link rel="modulepreload" href="0fc28e463f/core/board.js">
-<link rel="modulepreload" href="0fc28e463f/core/data.js">
-<link rel="modulepreload" href="0fc28e463f/core/dice.js">
-<link rel="modulepreload" href="0fc28e463f/core/event.js">
-<link rel="modulepreload" href="0fc28e463f/core/gen.js">
-<link rel="modulepreload" href="0fc28e463f/core/maps.js">
-<link rel="modulepreload" href="0fc28e463f/core/meta.js">
-<link rel="modulepreload" href="0fc28e463f/core/rng.js">
-<link rel="modulepreload" href="0fc28e463f/core/story.js">
-<link rel="modulepreload" href="0fc28e463f/core/tutorial.js">
-<link rel="modulepreload" href="0fc28e463f/main.js">
-<link rel="modulepreload" href="0fc28e463f/scenes/board.js">
-<link rel="modulepreload" href="0fc28e463f/scenes/boot.js">
-<link rel="modulepreload" href="0fc28e463f/scenes/ui.js">
-<link rel="modulepreload" href="0fc28e463f/sound.js">
-<link rel="modulepreload" href="0fc28e463f/ui/arena-art.js">
-<link rel="modulepreload" href="0fc28e463f/ui/arena.js">
-<link rel="modulepreload" href="0fc28e463f/ui/dial.js">
-<link rel="modulepreload" href="0fc28e463f/ui/dock.js">
-<link rel="modulepreload" href="0fc28e463f/ui/frame.js">
-<link rel="modulepreload" href="0fc28e463f/ui/isles.js">
-<link rel="modulepreload" href="0fc28e463f/ui/jobs.js">
-<link rel="modulepreload" href="0fc28e463f/ui/kit.js">
-<link rel="modulepreload" href="0fc28e463f/ui/recipe.js">
-<link rel="modulepreload" href="0fc28e463f/ui/screen.js">
-<link rel="modulepreload" href="0fc28e463f/vendor/phaser.esm.min.js">
-<link rel="modulepreload" href="0fc28e463f/views/battle.js">
-<link rel="modulepreload" href="0fc28e463f/views/camp.js">
-<link rel="modulepreload" href="0fc28e463f/views/field.js">
-<link rel="modulepreload" href="0fc28e463f/views/story.js">
-<link rel="modulepreload" href="0fc28e463f/views/world.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/battle.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/board.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/data.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/dice.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/event.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/gen.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/maps.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/meta.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/rng.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/story.js">
+<link rel="modulepreload" href="d4e3d9c0ac/core/tutorial.js">
+<link rel="modulepreload" href="d4e3d9c0ac/main.js">
+<link rel="modulepreload" href="d4e3d9c0ac/scenes/board.js">
+<link rel="modulepreload" href="d4e3d9c0ac/scenes/boot.js">
+<link rel="modulepreload" href="d4e3d9c0ac/scenes/ui.js">
+<link rel="modulepreload" href="d4e3d9c0ac/sound.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/arena-art.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/arena.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/dial.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/dock.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/frame.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/isles.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/jobs.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/kit.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/recipe.js">
+<link rel="modulepreload" href="d4e3d9c0ac/ui/screen.js">
+<link rel="modulepreload" href="d4e3d9c0ac/vendor/phaser.esm.min.js">
+<link rel="modulepreload" href="d4e3d9c0ac/views/battle.js">
+<link rel="modulepreload" href="d4e3d9c0ac/views/camp.js">
+<link rel="modulepreload" href="d4e3d9c0ac/views/field.js">
+<link rel="modulepreload" href="d4e3d9c0ac/views/story.js">
+<link rel="modulepreload" href="d4e3d9c0ac/views/world.js">
 <style>
 html,body{margin:0;height:100%;background:#11192e;overflow:hidden;overscroll-behavior:none}
 #game{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -51,6 +51,6 @@ canvas{display:block}
 <div id="live" aria-live="polite"></div>
 <div id="fail">게임을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</div>
 <script>addEventListener("error",e=>{if(!window.DICE)document.getElementById("fail").style.display="grid"},true)</script>
-<script type="module" src="0fc28e463f/main.js"></script>
+<script type="module" src="d4e3d9c0ac/main.js"></script>
 </body>
 </html>

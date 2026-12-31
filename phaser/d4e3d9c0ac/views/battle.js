@@ -8,7 +8,7 @@ import { drawCards, drawItems, drawStrip, givePotion, DOCK_H, CARD_H, STRIP } fr
 import Arena, { even } from '../ui/arena.js'
 import { tick, tone, chime, coin, hit, guard, heal, magic, bad, fanfare, noise, pebble, music } from '../sound.js'
 
-const TOP = 38, GAP = 18, HEAP = { jelly: 168, fslime: 180 } // GAP: 행동 순서와 게이지 사이. 연계 표시가 들어간다. HEAP: 뭉친 슬라임의 키
+const TOP = 38, GAP = 18 // GAP: 행동 순서와 게이지 사이. 연계 표시가 들어간다
 const SPELL_ART = { hero: 'starblade', dan: 'oath', momo: 'starfall' }
 const NAME = { atk: '공격', block: '막기', hero: '일격', smash: '강타', hide: '숨기', fire: '불꽃', heal: '회복', double: '두 번', taunt: '도발', song: '노래', steal: '훔치기', refill: '별점', mana: { hero: '별빛 베기', dan: '맹세', momo: '별비' } }
 const TELL = { atk: 'claw', multi: 'multi', aoe: 'aoe', guard: 'guard', heal: 'regen', freeze: 'freeze' }
@@ -74,7 +74,7 @@ export default class Battle {
     // 우리 편은 앞줄에 나란히, 가운데가 한 걸음 앞에 선다. y는 발의 높이(무대 위에서부터)
     const n = G.run.party.length; this.actors = G.run.party.map((p, i) => this.actor(p.id, even(w * (n === 1 ? 0.5 : n === 2 ? [0.3, 0.7][i] : [0.23, 0.5, 0.77][i])), g.near - (n === 3 && i !== 1 ? 12 : 0), i))
     this.foe = { wx: w >> 1, wy: g.foe, x: (w >> 1) * f, y: TOP + g.foe * f, dx: 0, dy: 0, frame: 0, parts: [] }
-    this.shapeFoe(true); this.pose()
+    this.shapeFoe(); this.pose()
   }
   shadow(x, y, w = 56) {
     const key = 'shade' + w, { ui } = this
@@ -88,18 +88,12 @@ export default class Battle {
     const { ui } = this, key = 'ring', w = 80, h = 28; if (ui.textures.exists(key)) return key
     const t = ui.textures.createCanvas(key, w, h), g = t.getContext(); for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const at = (x, y) => Math.hypot((x + 1 - w / 2) / (w / 2), (y + 1 - h / 2) / (h / 2)) < 1; if (!at(x, y) || (at(x - 2, y) && at(x + 2, y) && at(x, y - 2) && at(x, y + 2))) continue; g.fillStyle = y < h / 2 ? '#e8504a' : '#ff8a72'; g.fillRect(x, y, 2, 2) } t.refresh(); return key
   }
-  // 슬라임: 약한 짓을 할 때는 흩어져 있고, 센 짓을 준비하면 녹아 붙어서 괴물 얼굴이 된다
-  packed() { const it = this.b.intent; return !!HEAP[this.b.kind] && !this.b.over && (it.t === 'guard' || (it.t === 'atk' && it.v >= 4)) }
-  shapeFoe(now) {
-    const { ui, b } = this, k = b.kind, f = this.foe, pack = this.packed(), herd = HEAP[k] && !pack, big = pack && ui.textures.exists(k + '-big'), count = herd ? Math.max(1, Math.ceil(b.hp / b.max * 5)) : 1, key = [k, pack, count].join()
-    if (f.key === key) return; f.key = key
+  // 적은 언제나 한 마리다
+  shapeFoe() {
+    const { ui, b } = this, k = b.kind, f = this.foe; if (f.key === k) return; f.key = k
     f.parts.forEach(p => { p.sprite.destroy(); p.shadow.destroy() })
-    const spots = herd ? [[0, 0], [-72, 18], [66, 22], [-38, -40], [44, -36]].slice(0, count) : [[0, 0]], size = big ? 256 : this.boss ? 160 : 128, foot = footOf(size)
-    f.size = size; f.tall = Math.round((big ? HEAP[k] : this.boss ? 150 : count > 3 ? 144 : 108) * screen.f)
-    f.parts = spots.map(([x, y], j) => { const s = { x, y, j, foot, half: size >> 1, shadow: this.shadow(0, 0, big ? 200 : this.boss ? 116 : 72), sprite: ui.add.sprite(0, 0, pack ? k + (big ? '-big' : '-pack') : k, 0).setOrigin(0) }; return s }).sort((a, c) => a.y - c.y)
-    for (const p of f.parts) this.cast.add([p.shadow, p.sprite])
-    for (const p of f.parts) p.sprite.order = p.shadow.order = 0
-    if (!now && HEAP[k]) { this.puff(f.x, f.y - this.up(30)); if (pack) { bad(); this.shake() } else noise({ f: 2600, len: 0.08, vol: 0.2 }) }
+    const size = this.boss ? 160 : 128, p = { x: 0, y: 0, j: 0, foot: footOf(size), half: size >> 1, shadow: this.shadow(0, 0, this.boss ? 116 : 72), sprite: ui.add.sprite(0, 0, k, 0).setOrigin(0) }
+    f.size = size; f.tall = Math.round((this.boss ? 150 : 108) * screen.f); f.parts = [p]; p.sprite.order = p.shadow.order = 0; this.cast.add([p.shadow, p.sprite])
   }
   puff(x, y) { const { ui } = this; for (let k = 0; k < 3; k++) { const d = dot(ui, 'die', even(x) + [-26, 0, 26][k], even(y) + [6, -8, 6][k], 14); ui.fx.add(d); ui.anim(300, p => d.setFrame(14 + Math.min(3, Math.floor(p * 4)))).then(() => d.destroy()) } }
   // 배우를 제자리에 놓는다. 매 프레임 부른다
@@ -242,7 +236,7 @@ export default class Battle {
     else if (out.t === 'freeze') { const a = at(out.freeze); f.frame = 2; magic(); this.burst(a.x, a.y - this.up(50), 'freeze'); await ui.wait(460); f.frame = 0; if (out.shrug) ui.pop(a.x, a.y - this.up(74), 'ok', '버텼다', C.teal) }
     f.dx = f.dy = 0
     if (out.wiped) { ui.refresh(); await ui.wait(500); return true }
-    this.shapeFoe(); ui.refresh(); if (out.left > 0 && b.combo) ui.pop(84, TOP + 30, null, out.left + ' 남았어요', C.teal); await ui.wait(240)
+    ui.refresh(); if (out.left > 0 && b.combo) ui.pop(84, TOP + 30, null, out.left + ' 남았어요', C.teal); await ui.wait(240)
     if (out.t === 'guard' && b.combo && !G.meta.tips.guard) await this.lesson('guard'); return false
   }
   wound({ i, n, ab }) {
@@ -258,7 +252,7 @@ export default class Battle {
     f.frame = 3; await ui.anim(520, p => { f.dx = [0, 3, -3, 0][Math.floor(p * 14) % 4]; f.gone = p > 0.55 && Math.floor(p * 30) % 2 === 0 }); f.gone = true; this.puff(f.x, f.y - this.up(26)); fanfare(); await ui.wait(280)
     if (!this.boss) {
       const { coins, item } = G.loot()
-      await ui.ask({ title: HEAP[b.kind] ? '뿔뿔이 흩어졌어요!' : '이겼어요!', buttons: [{ label: '계속', icon: 'right' }], art: (add, x, y) => { const n = item ? 2 : 1, x0 = x - n * 28 + 2; add(icon(ui, 'coin', x0, y + 4), text(ui, x0 + 19, y + 6, '+' + coins, { f: 'g14b', color: C.gold })); if (item) add(icon(ui, item, x0 + 58, y + 4), text(ui, x0 + 77, y + 6, '+1', { f: 'g14b', color: C.gold })); return 28 } })
+      await ui.ask({ title: '이겼어요!', buttons: [{ label: '계속', icon: 'right' }], art: (add, x, y) => { const n = item ? 2 : 1, x0 = x - n * 28 + 2; add(icon(ui, 'coin', x0, y + 4), text(ui, x0 + 19, y + 6, '+' + coins, { f: 'g14b', color: C.gold })); if (item) add(icon(ui, item, x0 + 58, y + 4), text(ui, x0 + 77, y + 6, '+1', { f: 'g14b', color: C.gold })); return 28 } })
     }
     const ret = G.endBattle(); return ui.go('field', { back: { ret } })
   }

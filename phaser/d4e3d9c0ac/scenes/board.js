@@ -168,7 +168,7 @@ export default class Board extends Phaser.Scene {
     for (const e of G.run.enemies) {
       let f = this.foes.get(e.id)
       if (!f) { f = { shadow: this.add.image(0, 0, 'shadow-s').setOrigin(0), sprite: this.add.sprite(0, 0, fieldKey(this, e.kind), 0) }; this.units.add([f.shadow, f.sprite]); this.foes.set(e.id, f) }
-      const pack = this.textures.exists(e.kind + '-pack') && G.run.lit[e.pos] && G.chasing(e); if (!f.moving) f.sprite.setTexture(pack ? e.kind + '-pack' : fieldKey(this, e.kind), 0)
+      if (!f.moving) f.sprite.setTexture(fieldKey(this, e.kind), 0)
       if (!f.moving) { this.placeFoe(f, ...this.xy(e.pos)); f.sprite.visible = f.shadow.visible = !!G.run.lit[e.pos] }
     }
   }

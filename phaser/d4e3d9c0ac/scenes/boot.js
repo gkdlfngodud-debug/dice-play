@@ -17,9 +17,7 @@ export default class Boot extends Phaser.Scene {
     // 싸움터는 64칸 도트(그림 128), 맵은 48칸 도트(그림 96, 이름 앞에 w-)
     for (const id in HEROES) { sheet(id, `unit/${id}.png`, 128); sheet('w-' + id, `field/${id}.png`, 96) }
     for (const id in ENEMY) sheet(id, `unit/${id}.png`, ENEMY[id].boss ? 160 : 128)
-    for (const id in ENEMY) if (!ENEMY[id].boss && !BIG_PACK.includes(id)) sheet('w-' + id, `field/${id}.png`, 96)
-    for (const id of ['jelly', 'fslime']) sheet(id + '-pack', `unit/${id}-pack.png`, 128)
-    for (const id of BIG_PACK) sheet(id + '-big', `unit/${id}-big.png`, 256)
+    for (const id in ENEMY) if (!ENEMY[id].boss && !SLIMES.includes(id)) sheet('w-' + id, `field/${id}.png`, 96)
     for (const k of ['idle', 'walk', 'hurt']) sheet('fox-' + k, `field/fox-${k}.png`, 96)
     sheet('props', 'ui/props.png', 96)
     if (CAMP) sheet('camp', 'ui/camp.png', 256)
@@ -30,5 +28,5 @@ export default class Boot extends Phaser.Scene {
   }
   create() { this.scene.launch('board'); this.scene.launch('ui'); this.scene.stop() }
 }
-// 아직 다 그려지지 않은 그림 묶음. 새 그림이 생기면 여기에 더한다
-const BIG_PACK = ['jelly', 'fslime'], CAMP = true
+// 슬라임은 맵에서도 싸움터 그림을 쓴다
+const SLIMES = ['jelly', 'fslime'], CAMP = true
