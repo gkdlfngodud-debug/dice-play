@@ -1,4 +1,4 @@
-// 규칙 데이터. 숫자는 HTML판 v0.8.2와 같다 (tools/phaser-core-test.cjs 가 확인한다). 이름을 바꾼 적: 젤리 → 뭉치, 불꽃 슬라임 → 불뭉치.
+// 규칙 데이터. 숫자는 HTML판 v0.8.2와 같다 (tools/phaser-core-test.cjs 가 확인한다). 이름을 바꾼 적: 젤리 → 뭉치, 불꽃 슬라임 → 불뭉치. 이 판에만 있는 적은 ADDED.
 // faces=주사위 눈, hp=체력, atk=힘, def=방어, skill=재주(게이지 '정확' 구간을 넓힘), sp=전투 특기가 터지는 눈, move=이동 특성
 export const HEROES = {
   hero: { name: '용사', job: '떠돌이 용사', faces: [1, 2, 3, 4, 5, 6], hp: 12, atk: 1, def: 0, skill: 1, sp: [5, 6],
@@ -28,11 +28,13 @@ export const ENEMY = {
   snake: { name: '덩굴뱀', hp: 10, moves: [{ t: 'atk', v: 4 }, { t: 'multi', v: 2, n: 2 }], step: 1, chase: 4 },
   monkey: { name: '원숭이', hp: 8, moves: [{ t: 'atk', v: 3 }, { t: 'guard', v: 3 }, { t: 'multi', v: 2, n: 3 }], step: 2, chase: 3 },
   boss_flower: { name: '식인꽃', hp: 34, boss: true, moves: [{ t: 'atk', v: 6 }, { t: 'aoe', v: 3 }, { t: 'heal', v: 6 }, { t: 'atk', v: 7 }] },
+  lslime: { name: '잎뭉치', hp: 10, moves: [{ t: 'atk', v: 4 }, { t: 'heal', v: 3 }, { t: 'atk', v: 5 }], step: 1, chase: 3 },
   scorpion: { name: '모래전갈', hp: 12, moves: [{ t: 'atk', v: 5 }, { t: 'guard', v: 5 }], step: 1, chase: 4 },
   vulture: { name: '독수리', hp: 9, moves: [{ t: 'multi', v: 3, n: 2 }, { t: 'atk', v: 4 }], step: 2, chase: 4, fly: true },
   boss_worm: { name: '모래벌레', hp: 40, boss: true, moves: [{ t: 'atk', v: 8 }, { t: 'aoe', v: 3 }, { t: 'guard', v: 8 }, { t: 'freeze' }] },
   wolf: { name: '얼음늑대', hp: 13, moves: [{ t: 'atk', v: 5 }, { t: 'multi', v: 3, n: 2 }], step: 2, chase: 4 },
   snowman: { name: '눈사람', hp: 15, moves: [{ t: 'guard', v: 6 }, { t: 'freeze' }, { t: 'atk', v: 5 }], step: 1, slow: true, chase: 3 },
+  islime: { name: '얼음뭉치', hp: 14, moves: [{ t: 'guard', v: 5 }, { t: 'atk', v: 6 }, { t: 'aoe', v: 2 }], step: 1, chase: 3 },
   boss_queen: { name: '서리 여왕', hp: 46, boss: true, moves: [{ t: 'freeze' }, { t: 'aoe', v: 4 }, { t: 'atk', v: 8 }, { t: 'guard', v: 8 }] },
   fslime: { name: '불뭉치', hp: 14, moves: [{ t: 'atk', v: 5 }, { t: 'aoe', v: 2 }], step: 1, chase: 3 },
   salamander: { name: '도롱뇽', hp: 14, moves: [{ t: 'atk', v: 6 }, { t: 'heal', v: 5 }], step: 2, chase: 4 },
@@ -41,6 +43,8 @@ export const ENEMY = {
   eagle: { name: '천둥새', hp: 12, moves: [{ t: 'multi', v: 3, n: 3 }, { t: 'atk', v: 5 }], step: 2, chase: 5, fly: true },
   boss_giant: { name: '바위 거인', hp: 60, boss: true, moves: [{ t: 'atk', v: 10 }, { t: 'aoe', v: 5 }, { t: 'guard', v: 10 }, { t: 'freeze' }, { t: 'atk', v: 11 }] },
 };
+// HTML판에는 없고 이 판에서 더한 적. 대조 테스트는 이들을 빼고 비교한다
+export const ADDED = ['lslime', 'islime']
 export const GEAR = [
   { name: '미착용', atk: 0, def: 0, skill: 0 }, { name: '루비 반지', atk: 1, def: 0, skill: 0 },
   { name: '철 팔찌', atk: 0, def: 1, skill: 0 }, { name: '바람 깃털', atk: 0, def: 0, skill: 1 },
@@ -48,7 +52,7 @@ export const GEAR = [
 export const ARMOR = [{ name: '여행복', hp: 0, mp: 0 }, { name: '누비 갑옷', hp: 3, mp: 0 }, { name: '별빛 망토', hp: 0, mp: 2 }]
 // 전투에서 차례가 도는 빠르기 (4~7). 클수록 자주 행동한다
 export const SPEED = { hero: 5, dan: 5, whi: 6, momo: 5, doto: 4, lulu: 4, sol: 5, kong: 6, star: 5 }
-export const FOE_SPEED = { jelly: 4, bat: 6, boss_mush: 5, snake: 5, monkey: 6, boss_flower: 4, scorpion: 4, vulture: 6, boss_worm: 4, wolf: 6, snowman: 3, boss_queen: 5, fslime: 4, salamander: 5, boss_golem: 3, goat: 5, eagle: 7, boss_giant: 4 }
+export const FOE_SPEED = { jelly: 4, bat: 6, boss_mush: 5, snake: 5, monkey: 6, boss_flower: 4, scorpion: 4, vulture: 6, boss_worm: 4, wolf: 6, snowman: 3, boss_queen: 5, fslime: 4, lslime: 4, islime: 4, salamander: 5, boss_golem: 3, goat: 5, eagle: 7, boss_giant: 4 }
 // 마나 스킬: [이름, 마나, 설명]
 export const SPELLS = {
   hero: ['별빛 베기', 3, '눈 + 힘 + 3 피해 · 방어 무시'], dan: ['수호의 맹세', 2, '파티 막기 +6 · 공격 대신 받기'], momo: ['별비', 3, '살아 있는 동료 모두 체력 +4'],
@@ -67,9 +71,9 @@ export const ITEMS = {
 // 지역. terrain은 자유 탐험 지도를 만들 때 지형이 섞이는 비율, floors는 자유 탐험의 층
 export const ZONES = [
   { id: 'meadow', name: '버섯 초원', foes: ['jelly', 'bat'], boss: 'boss_mush', terrain: { rock: .06, bush: .06 } },
-  { id: 'jungle', name: '덩굴 정글', foes: ['snake', 'monkey'], boss: 'boss_flower', terrain: { rock: .05, bush: .22 } },
+  { id: 'jungle', name: '덩굴 정글', foes: ['snake', 'monkey', 'lslime'], boss: 'boss_flower', terrain: { rock: .05, bush: .22 } },
   { id: 'canyon', name: '바람 협곡', foes: ['scorpion', 'vulture'], boss: 'boss_worm', terrain: { rock: .05, gaps: 2 } },
-  { id: 'frost', name: '서리 동굴', foes: ['wolf', 'snowman'], boss: 'boss_queen', terrain: { rock: .07, ice: .2 } },
+  { id: 'frost', name: '서리 동굴', foes: ['wolf', 'snowman', 'islime'], boss: 'boss_queen', terrain: { rock: .07, ice: .2 } },
   { id: 'lava', name: '용암 화산', foes: ['fslime', 'salamander'], boss: 'boss_golem', terrain: { rock: .06, lava: .14 } },
   { id: 'mountain', name: '천둥 산', foes: ['goat', 'eagle'], boss: 'boss_giant', terrain: { rock: .13, climb: .12, fog: true } },
 ]
